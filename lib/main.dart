@@ -1,12 +1,5 @@
-// main.dart — จุดเริ่มแอป + เปิด DB + ของที่ทุกหน้าใช้ร่วมกัน (โครงเดียวกับ Quiz 4 Q1)
-//
-//   lib/
-//   ├── main.dart   ← ไฟล์นี้: เปิด DB ครั้งเดียว แล้วส่ง Database ให้ทุกหน้าผ่าน constructor
-//   └── pages/      ← หน้าจอ แต่ละหน้าเรียก widget.database.query/insert/update/delete เอง
-//
-// สิ่งที่คุณต้องเขียนในไฟล์นี้: openBloomieDatabase() (Step 1–3 ใน DB_GUIDE.md)
-
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:path/path.dart' as p;
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
@@ -22,8 +15,6 @@ import 'pages/transaction_form_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  // รันบน Chrome/Edge: ให้ sqflite ใช้ตัว web (เก็บข้อมูลใน IndexedDB ผ่าน web/sqflite_sw.js + web/sqlite3.wasm)
-  // รันบน Android/iOS: ไม่เข้า if นี้ ใช้ sqflite ปกติ
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
@@ -37,14 +28,21 @@ Future<void> main() async {
 const String dbName = 'bloomie.db';
 const int dbVersion = 1;
 
-/// TODO (Step 1–3): เปิด DB แล้ว return กลับไป
-///   Step 1: openDatabase(path ?? dbName, version: dbVersion, ...)
-///   Step 2: onConfigure -> เปิด foreign key, onCreate -> execute allCreateStatements
-///   Step 3: onCreate -> insert defaultCategories ลงตาราง categories
-///
-/// [path] ใช้ตอนเทสเท่านั้น (เทสส่ง DB ในหน่วยความจำมา) แอปจริงไม่ต้องส่ง
+/// TODO 
 Future<Database> openBloomieDatabase({String? path}) async {
-  throw UnimplementedError('Step 1: openBloomieDatabase');
+  final dbPath = await getDatabasesPath();
+  final dbFile = path ?? p.join(dbPath, 'bloomie.db');
+
+  return await openDatabase(
+    dbFile,
+    version: 1,
+    onCreate: (db, version) async {
+      await db.execute(createCategoriesTable);
+      await db.execute(createTransactionsTable);
+      await db.execute(createBudgetsTable);
+      await db.execute(createSavingsGoalsTable);
+    },
+  );
 }
 
 const String createCategoriesTable = '''
