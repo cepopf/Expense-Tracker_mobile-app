@@ -2,9 +2,9 @@
 
 > อ้างอิงจาก proposal: Scope ข้อ 1 (Mobile App + Local Database)
 > Stack: Flutter + Dart, sqflite, fl_chart, flutter_local_notifications, intl
-> สถานะ: setup + โครง backend/frontend + models + schema + theme เสร็จแล้ว
-> ต่อไป: เชื่อม DB เองตาม `DB_GUIDE.md` (ไฟล์ `lib/backend/db/database_helper.dart`)
-> schema ฉบับจริงอยู่ที่ `lib/backend/db/schema.dart` (ด้านล่างเป็นฉบับร่าง)
+> สถานะ: setup + โครงแบบ Quiz 4 Q1 (`lib/main.dart` + `lib/pages/`) + รันบน Chrome ได้ เสร็จแล้ว
+> ต่อไป: เชื่อม DB เองตาม `DB_GUIDE.md` (ตารางว่า Step ไหนแก้ไฟล์ไหนอยู่ในนั้น)
+> schema ฉบับจริงอยู่ใน `lib/main.dart` (ด้านล่างเป็นฉบับร่าง) · โครงโฟลเดอร์ใน Phase 1 ด้านล่างเป็นแผนเก่า ใช้ไม่ได้แล้ว
 
 ---
 
@@ -18,7 +18,7 @@
 ## Phase 1 — Setup
 
 - [ ] ติดตั้ง/เช็ค: `flutter doctor` ต้องผ่าน Android toolchain (Android Studio + emulator) หรือ Xcode (iOS Simulator)
-- [ ] **sqflite ไม่ทำงานบน Web / macOS desktop (Chrome)** → ต้องรันบน Android emulator / iOS simulator / มือถือจริงเท่านั้น
+- [x] รันบน Chrome ได้ด้วย `sqflite_common_ffi_web` (`flutter run -d chrome`) เหมือนตอนสอบ — emulator เอาไว้ทดสอบตอนท้าย
 - [ ] `git init` + สร้าง repo บน GitHub + เชิญเพื่อนในกลุ่ม (ตอนนี้โฟลเดอร์ยังไม่เป็น git repo)
 - [ ] แก้ `pubspec.yaml`: description, เพิ่ม dependency
   ```bash
@@ -46,8 +46,7 @@
 
 ## Phase 3 — Database (หัวใจของงาน Scope 1)
 
-- [ ] สร้าง model class + `toMap()` / `fromMap()` ทุกตัว
-- [ ] `DatabaseHelper` แบบ singleton, `openDatabase(join(getDatabasesPath(), 'bloomie.db'), version: 1, onCreate: ...)`
+- [ ] `openBloomieDatabase()` ใน main.dart: `openDatabase('bloomie.db', version: 1, onCreate: ...)` แล้วส่ง `Database` ให้ทุกหน้า (แบบ Q1, ไม่มี model ใช้ Map)
 - [ ] สร้างตาราง
 
   ```sql
@@ -55,7 +54,7 @@
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL,
     type TEXT NOT NULL,        -- 'income' | 'expense'
-    icon TEXT NOT NULL,        -- key เช่น 'food' (ดู lib/core/category_style.dart)
+    icon TEXT NOT NULL,        -- key เช่น 'food' (ดู categoryIcons ใน lib/main.dart)
     color INTEGER NOT NULL     -- Color.value
   );
 
@@ -179,7 +178,7 @@
 | B | Theme, Add/Edit, History, Categories (F1, F2, F4) |
 | C | Dashboard, Stats + charts, Savings Goals (F3, F6, F7) |
 
-ให้ A ทำ model + DatabaseHelper ให้เสร็จก่อน 2–3 วันแรก คนอื่นทำ UI ด้วยข้อมูลปลอมไปก่อนได้
+ให้ A ทำ openBloomieDatabase() (Step 1–3) ให้เสร็จก่อน คนอื่นทำ UI ด้วยข้อมูลปลอมไปก่อนได้
 
 ## ลำดับที่แนะนำ (ถ้าทำเองคนเดียว)
 

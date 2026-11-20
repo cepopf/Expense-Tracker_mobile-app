@@ -1,0 +1,81 @@
+// ลบบรรทัดนี้ได้หลังเขียน TODO เสร็จ (ตอนนี้ตัวแปรยังไม่ถูก setState เลยมี warning)
+// ignore_for_file: prefer_final_fields, unused_field
+
+import 'package:flutter/material.dart';
+import 'package:sqflite/sqflite.dart';
+
+import '../main.dart';
+
+/// F4 Transaction history (ค้นหา + กรอง) — mockup: artboard "3 · Transaction History"
+class HistoryPage extends StatefulWidget {
+  final Database database;
+  const HistoryPage({super.key, required this.database});
+
+  @override
+  State<HistoryPage> createState() => _HistoryPageState();
+}
+
+class _HistoryPageState extends State<HistoryPage> {
+  final _searchController = TextEditingController();
+  String? _filterType; // null = ทั้งหมด, 'income', 'expense'
+  String? _filterMonth = monthKey(DateTime.now()); // null = ทุกเดือน
+  List<Map<String, dynamic>> _transactions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshTransactions();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refreshTransactions() async {
+    // TODO (Step 4–5):
+    // - JOIN categories ให้ได้ category_name / category_icon / category_color
+    // - กรองด้วย keyword (_searchController.text ค้นใน note หรือชื่อหมวด), _filterType, _filterMonth
+    //   (filter ไหนเป็น null/ว่าง = ไม่กรอง)
+    // - เรียงวันที่ใหม่ -> เก่า
+    // แล้ว setState(() => _transactions = rows)
+  }
+
+  Future<void> _deleteTransaction(int id) async {
+    // TODO (Step 5): ลบตาม id แล้วเรียก _refreshTransactions()
+  }
+
+  // TODO (UI): ทำหน้าตาตาม mockup (ช่องค้นหา, chip กรอง, จัดกลุ่มตามวัน, ปัดซ้ายเพื่อลบด้วย Dismissible)
+  // แตะรายการ -> เปิด TransactionFormPage(database: widget.database, transaction: row) แล้ว refresh
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('History')),
+      body: Column(
+        children: [
+          TextField(
+            controller: _searchController,
+            decoration: const InputDecoration(labelText: 'Search'),
+            onChanged: (_) => _refreshTransactions(),
+          ),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final t in _transactions)
+                  ListTile(
+                    title: Text('${t['note'] ?? t['category_name']}'),
+                    subtitle: Text('$t'),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () => _deleteTransaction(t['id'] as int),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

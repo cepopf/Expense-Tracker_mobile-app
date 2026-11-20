@@ -1,181 +1,162 @@
-# คู่มือเชื่อม SQLite ด้วยตัวเอง (Bloomie)
+# คู่มือเชื่อม SQLite ด้วยตัวเอง (Bloomie · โครงแบบ Quiz 4 Q1)
 
-ไฟล์ที่คุณต้องแก้มีไฟล์เดียว: **`lib/backend/db/database_helper.dart`**
-ทุกอย่างอื่น (model, schema, theme, format) เตรียมไว้ให้แล้ว
-
----
-
-## 0. ภาพรวม: แยก backend / frontend
+## 0. ภาพรวม
 
 ```
-lib/
-├── main.dart                      จุดเริ่มแอป
-├── core/                          ของที่ใช้ร่วมกันทั้งสองฝั่ง
-│   ├── theme.dart                 สี, ฟอนต์, ThemeData
-│   ├── format.dart                format เงิน/วันที่ + dateKey()/monthKey() สำหรับเก็บลง DB
-│   └── category_style.dart        key ไอคอน -> IconData, สีหมวด
-├── backend/                       ฝั่ง "ข้อมูล" — ไม่มี widget เลย
-│   ├── models/                    class ที่ตรงกับตาราง (มี toMap / fromMap)
-│   └── db/
-│       ├── schema.dart            SQL สร้างตาราง + หมวดเริ่มต้น
-│       └── database_helper.dart   ★ ตัวเชื่อม DB (คุณเขียน)
-└── frontend/                      ฝั่ง "หน้าจอ" — ไม่ import sqflite เด็ดขาด
-    ├── screens/
-    └── widgets/
+bloomie/
+├── lib/
+│   ├── main.dart        เปิด DB ครั้งเดียว + SQL สร้างตาราง + สี/format ที่ใช้ร่วมกัน
+│   └── pages/           หน้าจอ 7 หน้า แต่ละหน้ารับ Database มาทาง constructor แล้วเรียก DB เอง
+├── web/
+│   ├── sqflite_sw.js    ┐ ไฟล์ที่ทำให้ sqflite รันบน Chrome ได้
+│   └── sqlite3.wasm     ┘ (สร้างจาก dart run sqflite_common_ffi_web:setup)
+└── test/database_test.dart   เทสของ Step 1–3
 ```
 
-**กฎข้อเดียว:** frontend คุยกับ DB ผ่าน `DatabaseHelper.instance` เท่านั้น
-
-```
-หน้าจอ (frontend)  ──เรียก──▶  DatabaseHelper (backend)  ──SQL──▶  SQLite (ไฟล์ bloomie.db ในเครื่อง)
-                   ◀──ได้ model กลับ──                     ◀──ได้ Map กลับ──
-```
-
-ให้นึกว่า `DatabaseHelper` คือ "API" ของ backend
-ในคาบเรียนที่ backend เป็น server ฝั่ง frontend เรียกผ่าน HTTP แต่งานนี้เป็น Scope 1 (local DB)
-backend จึงอยู่ในแอปเดียวกัน หลักการยังเหมือนเดิม: **หน้าจอไม่รู้ว่าข้างหลังเป็น SQL**
-ถ้าวันหนึ่งเปลี่ยนไปใช้ server จริง ก็แก้แค่ฝั่ง backend หน้าจอไม่ต้องแก้
-
-> **เรื่อง `.env`:** ไฟล์ `.env` ใช้เก็บค่าที่ต่างกันตาม environment หรือเป็นความลับ เช่น URL ของ server, รหัส DB, API key
-> แอปนี้ไม่มี server และไม่มีความลับ **จึงไม่ต้องมี `.env`**
-> ค่า config ทั้งหมด (ชื่อไฟล์ DB, version) อยู่ใน `schema.dart`
-
-### model ทำหน้าที่อะไร
-
-SQLite รับ/คืนข้อมูลเป็น `Map<String, Object?>` (key = ชื่อคอลัมน์) ส่วนหน้าจออยากได้ object
-model จึงมี 2 ฟังก์ชันไว้แปลงไปมา:
+ทำงานเหมือน Quiz 4 Q1 ทุกอย่าง:
 
 ```dart
-final map = transaction.toMap();              // object -> Map   (ก่อน insert/update)
-final t   = TransactionModel.fromMap(row);    // Map -> object   (หลัง query)
+// main.dart
+if (kIsWeb) databaseFactory = databaseFactoryFfiWeb;     // บน Chrome ใช้ตัว web
+final db = await openBloomieDatabase();                    // ← Step 1–3 คุณเขียน
+Navigator.push(..., HistoryPage(database: db));            // ส่ง db ให้หน้าอื่น
+
+// pages/history_page.dart
+final rows = await widget.database.query('transactions');  // ← หน้าจอเรียก DB เอง
+setState(() => _transactions = rows);
 ```
 
----
+- ไม่มี model class ข้อมูลทุกแถวเป็น `Map<String, dynamic>` อ่านค่าด้วย `row['amount']`, `row['category_name']`
+- ทุกหน้ามีฟังก์ชัน `// TODO (Step N)` รอให้คุณเติม
+- ทุกหน้ามี UI ชั่วคราวที่พิมพ์ข้อมูลดิบออกมา จะได้เห็นว่า DB ทำงานไหม ค่อยเปลี่ยนเป็น UI ตาม mockup ทีหลัง (`// TODO (UI)`)
 
-## วิธีเช็คงานตัวเอง
-
-ทำเสร็จแต่ละ Step ให้รันเทสของ Step นั้น (รันบน Mac ได้เลย ไม่ต้องเปิด emulator):
+### รันแอป
 
 ```bash
-flutter test test/database_helper_test.dart --plain-name "Step 1"
+flutter run -d chrome
 ```
 
-เขียว = ผ่าน, แดง = อ่านข้อความ error/`reason` แล้วแก้
-พอผ่านครบทุก Step ให้ลองรันแอปจริงบน emulator (`flutter run`) จะเปิดมาที่หน้า **DB test**
-กดปุ่ม + แล้วต้องเห็นรายการเพิ่มขึ้น ปิดแอปแล้วเปิดใหม่ รายการต้องยังอยู่
+ไม่ต้องมี emulator (เหมือนตอนสอบ) ข้อมูลเก็บใน IndexedDB ของ Chrome ปิดแล้วเปิดใหม่ข้อมูลยังอยู่
+
+### ตารางงาน: Step ไหนแก้ไฟล์ไหน
+
+| Step | เรื่อง | ไฟล์ → ฟังก์ชัน | เช็คด้วย |
+|---|---|---|---|
+| 1 | เปิด DB | `main.dart` → `openBloomieDatabase()` | `flutter test --plain-name "Step 1"` |
+| 2 | สร้างตาราง + foreign key | `main.dart` → `openBloomieDatabase()` | `flutter test --plain-name "Step 2"` |
+| 3 | หมวดเริ่มต้น + อ่าน/เพิ่ม/แก้หมวด | `main.dart` (seed), `categories_page` → `_refreshCategories` `_insertCategory` `_updateCategory`, `transaction_form_page` → `_loadCategories` | `flutter test --plain-name "Step 3"` + หน้า Categories |
+| 4 | เพิ่มรายการ + อ่านแบบ JOIN | `transaction_form_page` → `_saveTransaction` (insert), `history_page` → `_refreshTransactions` | กด Add แล้วไปดู History |
+| 5 | แก้ไข / ลบ / ค้นหา | `transaction_form_page` → `_saveTransaction` (update) `_deleteTransaction`, `history_page` → `_deleteTransaction` + filter, `categories_page` → `_deleteCategory` | หน้า History / Categories |
+| 6 | สรุปยอด | `home_page` → `_loadDashboard`, `stats_page` → `_loadStats` | หน้า Home / Statistics |
+| 7 | งบประมาณ | `budget_page` → `_loadBudget` `_saveBudget` | หน้า Budget |
+| 8 | เป้าออม | `goals_page` → ทุกฟังก์ชัน | หน้า Goals |
+
+ทำเสร็จแต่ละ Step ให้ commit เช่น `feat(db): open database and create tables`
 
 ---
 
-## Step 1 — เปิด DB
+## Step 1 — เปิด DB (`main.dart`)
 
-### แนวคิด
-- `openDatabase(path, ...)` เปิดไฟล์ DB ถ้ายังไม่มีไฟล์ จะสร้างให้แล้วเรียก `onCreate`
-- `getDatabasesPath()` คืนโฟลเดอร์ที่ Android/iOS อนุญาตให้เก็บ DB
-- `join()` (จาก package `path`) ต่อ path ให้ถูกตาม OS
-- การเปิด DB ใช้เวลา จึงควรเปิด **ครั้งเดียว** แล้วเก็บไว้ใน `_database` ใช้ซ้ำ (lazy initialization)
+- `openDatabase(ชื่อไฟล์, ...)` เปิดไฟล์ DB ถ้ายังไม่มีไฟล์ จะสร้างให้แล้วเรียก `onCreate`
+- ใส่แค่ชื่อไฟล์ (`'bloomie.db'`) ได้เลยเหมือน Q1 (`openDatabase('quiz4_q1.db', ...)`) sqflite จะหาโฟลเดอร์ให้เอง
+- พารามิเตอร์ `path` มีไว้ให้เทสส่ง DB ในหน่วยความจำมา → ใช้ `path ?? dbName`
 
-### ตัวอย่าง syntax `??=`
 ```dart
-_x ??= await createX();   // ถ้า _x เป็น null ค่อยสร้าง ถ้าไม่ null ก็ใช้ของเดิม
-```
-
-### สิ่งที่ต้องเขียน
-1. `get database` ใช้ `??=` กับ `_initDatabase()` แล้ว return `_database!`
-2. `_initDatabase()`:
-   ```dart
-   final path = overridePath ?? join(await getDatabasesPath(), dbName);
-   return openDatabase(
-     path,
-     version: /* ค่าจาก schema.dart */,
-     onConfigure: /* ฟังก์ชันไหน? */,
-     onCreate: /* ฟังก์ชันไหน? */,
-   );
-   ```
-   (ส่งชื่อฟังก์ชันไปเลย ไม่ต้องใส่วงเล็บ เช่น `onCreate: _onCreate`)
-
-✅ `--plain-name "Step 1"`
-
----
-
-## Step 2 — สร้างตาราง
-
-### แนวคิด
-- `onCreate` ทำงาน **ครั้งเดียวตลอดชีวิตแอป** ตอนไฟล์ DB ยังไม่มี
-- `db.execute(sql)` ใช้รัน SQL ที่ไม่ต้องการผลลัพธ์ เช่น CREATE TABLE
-- SQLite **ปิด foreign key ไว้เป็นค่าเริ่มต้น** ต้องเปิดเองทุกครั้งที่เปิด DB → เปิดใน `onConfigure`
-
-### สิ่งที่ต้องเขียน
-- `_onConfigure`: execute `'PRAGMA foreign_keys = ON'`
-- `_onCreate`: วนลูป `allCreateStatements` (อยู่ใน `schema.dart`) แล้ว `await db.execute(sql)` ทีละอัน
-
-> ⚠️ **กับดักที่เจอบ่อยที่สุด:** ถ้าเคยรันแอปบน emulator ไปแล้วแล้วค่อยมาแก้ `onCreate`
-> มันจะ **ไม่ทำงานซ้ำ** เพราะไฟล์ DB มีอยู่แล้ว
-> วิธีแก้: ลบแอปออกจาก emulator (กดค้างที่ไอคอน → Uninstall) แล้ว `flutter run` ใหม่
-> (เทสไม่เจอปัญหานี้ เพราะใช้ DB ในหน่วยความจำที่สร้างใหม่ทุกครั้ง)
-
-✅ `--plain-name "Step 2"`
-
----
-
-## Step 3 — ใส่หมวดเริ่มต้น + CRUD ของ Categories
-
-### 3.1 insert หลายแถวรวดเดียวด้วย batch
-```dart
-final batch = db.batch();
-for (final row in someList) {
-  batch.insert('table_name', row);
+Future<Database> openBloomieDatabase({String? path}) async {
+  return openDatabase(
+    path ?? dbName,
+    version: dbVersion,
+    onConfigure: (db) async { /* Step 2 */ },
+    onCreate: (db, version) async { /* Step 2 + 3 */ },
+  );
 }
-await batch.commit(noResult: true);
 ```
-เอาไปใส่ท้าย `_onCreate` โดยใช้ `defaultCategories` กับ `Tables.categories`
 
-### 3.2 อ่านข้อมูลด้วย `db.query`
+✅ `flutter test --plain-name "Step 1"`
+
+---
+
+## Step 2 — สร้างตาราง (`main.dart`)
+
+- `onCreate` ทำงาน **ครั้งเดียว** ตอนไฟล์ DB ยังไม่มี
+- `db.execute(sql)` ใช้รัน SQL ที่ไม่ต้องการผลลัพธ์ เช่น CREATE TABLE
+- SQL ทั้ง 4 ตารางเตรียมไว้ใน `allCreateStatements` แล้ว ให้วนลูป execute ทีละอัน
+- SQLite **ปิด foreign key ไว้เป็นค่าเริ่มต้น** → ใน `onConfigure` ให้ execute `'PRAGMA foreign_keys = ON'`
+
+> ⚠️ **กับดัก:** ถ้าเคยรันแอปไปแล้วแล้วค่อยมาแก้ `onCreate` มันจะไม่ทำงานซ้ำ เพราะ DB มีอยู่แล้ว
+> - บน Chrome: เปิด DevTools (F12) → Application → Storage → **Clear site data** แล้วรันใหม่
+> - บน emulator: ลบแอป (Uninstall) แล้วรันใหม่
+
+✅ `flutter test --plain-name "Step 2"`
+
+---
+
+## Step 3 — หมวดเริ่มต้น + CRUD หมวด
+
+### 3.1 seed ใน `onCreate` (`main.dart`)
+ต่อท้าย `onCreate` ให้วนลูป `defaultCategories` แล้ว `await db.insert('categories', c)`
+
+✅ `flutter test --plain-name "Step 3"` (ถึงตรงนี้เทสต้องผ่านครบ 4 ข้อ)
+
+### 3.2 อ่านด้วย `query` (`categories_page`, `transaction_form_page`)
 ```dart
-final rows = await db.query(
-  'table_name',
-  where: 'column = ?',        // ? คือช่องว่างให้ใส่ค่า
-  whereArgs: [value],         // ค่าที่จะไปแทน ? ตามลำดับ
+final rows = await widget.database.query(
+  'categories',
+  where: 'type = ?',          // ? = ช่องว่างให้ใส่ค่า
+  whereArgs: [_type],         // ค่าที่จะไปแทน ? ตามลำดับ
   orderBy: 'id',
 );
-// rows คือ List<Map<String, Object?>>
-return rows.map(SomeModel.fromMap).toList();
+setState(() => _categories = rows);
 ```
 
-> 🔒 **ทำไมต้องใช้ `?` แทนการต่อ string?**
-> `where: "name = '$keyword'"` ← อันตราย ถ้าผู้ใช้พิมพ์ `'` แอปจะพัง (SQL injection)
-> `where: 'name = ?', whereArgs: [keyword]` ← sqflite จัดการให้ปลอดภัย
-
-`getCategories({type})`: ถ้า `type == null` ให้ส่ง `where: null` (ได้ทุกแถว)
-ถ้ามี type ให้กรองด้วย `type.name` (เพราะใน DB เก็บเป็นข้อความ `'income'`/`'expense'`)
+> 🔒 **ห้ามต่อ string เป็น SQL** เช่น `where: "name = '$text'"` ถ้าผู้ใช้พิมพ์ `'` แอปจะพัง (SQL injection)
+> ใช้ `?` + `whereArgs` เสมอ
 
 ### 3.3 insert / update
 ```dart
-final newId = await db.insert('table_name', model.toMap());     // คืน id ใหม่
+await widget.database.insert('categories', {
+  'name': _nameController.text,
+  'type': _type,
+  'icon': 'others',
+  'color': 0xFFF1EDF0,
+});                                         // คืน id ของแถวใหม่
 
-final changed = await db.update(
-  'table_name',
-  model.toMap(),
+await widget.database.update(
+  'categories',
+  {'name': newName},                        // ใส่เฉพาะคอลัมน์ที่จะแก้
   where: 'id = ?',
-  whereArgs: [model.id],
-);                                                              // คืนจำนวนแถวที่แก้
+  whereArgs: [id],
+);
 ```
-> ⚠️ `update` ถ้าลืมใส่ `where` จะแก้ **ทุกแถว** ในตาราง
+> ⚠️ `update` / `delete` ถ้าลืมใส่ `where` จะแก้หรือลบ **ทุกแถว**
 
-✅ `--plain-name "Step 3"`
+ทำเสร็จแล้วต้องเรียก `_refreshCategories()` ใหม่ทุกครั้ง หน้าจอถึงจะอัปเดต (เหมือน Q1)
 
 ---
 
-## Step 4 — เพิ่มและอ่านรายการ (JOIN)
+## Step 4 — เพิ่มรายการ + อ่านแบบ JOIN
 
-### แนวคิด
-ตาราง `transactions` เก็บแค่ `category_id` (ตัวเลข) แต่หน้าจออยากโชว์ **ชื่อหมวด ไอคอน สี**
-→ ต้อง JOIN กับ `categories` ซึ่ง `db.query` ทำไม่ได้ ต้องใช้ `db.rawQuery` (เขียน SQL เอง)
-
+### 4.1 insert (`transaction_form_page` → `_saveTransaction`)
 ```dart
-final rows = await db.rawQuery('SELECT ... FROM ... WHERE x = ?', [value]);
+final amount = double.tryParse(_amountController.text);
+if (amount == null || amount <= 0 || _categoryId == null) return;   // validate ก่อน
+
+final data = {
+  'type': _type,
+  'amount': amount,
+  'category_id': _categoryId,
+  'note': _noteController.text,
+  'date': dateKey(_date),          // เก็บเป็น '2026-11-21'
+};
+// เพิ่มใหม่: insert / แก้ไข: update (Step 5)
+if (!mounted) return;
+Navigator.pop(context);
 ```
 
-### SQL ที่ต้องเขียน (เติมเอง)
+### 4.2 JOIN (`history_page` → `_refreshTransactions`)
+ตาราง `transactions` มีแค่ `category_id` แต่หน้าจออยากโชว์ชื่อหมวด ไอคอน สี
+→ ต้อง JOIN ซึ่ง `query()` ทำไม่ได้ → ใช้ `rawQuery()`
+
 ```sql
 SELECT t.*,
        c.name  AS category_name,
@@ -183,144 +164,117 @@ SELECT t.*,
        c.color AS category_color
 FROM transactions t
 JOIN categories c ON c.id = t.category_id
-ORDER BY ________                 -- วันที่ใหม่ -> เก่า, แล้ว id มาก -> น้อย
+ORDER BY ________                 -- เติมเอง: วันที่ใหม่ -> เก่า แล้ว id มาก -> น้อย
 ```
-- `AS category_name` สำคัญมาก เพราะ `TransactionModel.fromMap` อ่าน key ชื่อนี้
-- `limit`: ถ้าไม่ใช่ null ให้ต่อ `' LIMIT ?'` ท้าย SQL และใส่ `limit` ใน argument list
-
-`insertTransaction` ใช้ `db.insert` เหมือน Step 3
-
-✅ `--plain-name "Step 4"`
+```dart
+final rows = await widget.database.rawQuery(sql, [/* ค่าที่แทน ? */]);
+```
+SQL เดียวกันนี้ใช้ในหน้า Home (5 รายการล่าสุด) ได้ แค่ต่อท้าย `LIMIT 5`
 
 ---
 
 ## Step 5 — แก้ไข / ลบ / ค้นหา
 
-### delete
+### update / delete รายการ
 ```dart
-await db.delete('table_name', where: 'id = ?', whereArgs: [id]);
+await widget.database.update('transactions', data, where: 'id = ?', whereArgs: [widget.transaction!['id']]);
+await widget.database.delete('transactions', where: 'id = ?', whereArgs: [id]);
 ```
 
-### deleteCategory: ห้ามลบหมวดที่มีคนใช้
-1. นับก่อน: `SELECT COUNT(*) AS n FROM transactions WHERE category_id = ?`
-2. อ่านค่าออกมา: `rows.first['n'] as int`
-3. ถ้า > 0 → `return false` ถ้าไม่มี → delete แล้ว `return true`
+### ห้ามลบหมวดที่มีรายการใช้อยู่ (`categories_page` → `_deleteCategory`)
+```dart
+final r = await widget.database.rawQuery(
+    'SELECT COUNT(*) AS n FROM transactions WHERE category_id = ?', [id]);
+final used = r.first['n'] as int;
+if (used > 0) {
+  ScaffoldMessenger.of(context).showSnackBar(...);   // บอกผู้ใช้
+  return;
+}
+// ไม่มีคนใช้ -> delete
+```
 
-### searchTransactions: สร้าง WHERE ตาม filter ที่ส่งมา
-เทคนิค: เก็บเงื่อนไขกับค่าไว้ใน list 2 อัน แล้วค่อยต่อกันทีหลัง
+### ค้นหา + กรอง (`history_page`)
+เก็บเงื่อนไขกับค่าไว้ใน list 2 อัน แล้วค่อยต่อเป็น SQL:
 ```dart
 final where = <String>[];
 final args = <Object?>[];
 
-if (type != null) {
+if (_filterType != null) {
   where.add('t.type = ?');
-  args.add(type.name);
+  args.add(_filterType);
 }
-// ... ทำแบบเดียวกันกับ categoryId, month, keyword
+// ทำแบบเดียวกันกับ _filterMonth และ keyword
 
 final whereSql = where.isEmpty ? '' : 'WHERE ${where.join(' AND ')}';
-// แล้วเอา whereSql ไปแทรกระหว่าง JOIN กับ ORDER BY ของ SQL ใน Step 4
+// เอา whereSql ไปแทรกระหว่าง JOIN ... กับ ORDER BY ...
 ```
 คำใบ้:
-- month `'2026-11'` → `t.date LIKE ?` โดยค่าคือ `'2026-11%'` (`%` = อะไรก็ได้ต่อท้าย)
-- keyword → `(t.note LIKE ? OR c.name LIKE ?)` ค่าคือ `'%keyword%'` ใส่ args **2 ครั้ง**
-
-✅ `--plain-name "Step 5"`
+- เดือน `'2026-11'` → `t.date LIKE ?` โดยค่าคือ `'2026-11%'` (`%` = อะไรก็ได้ต่อท้าย)
+- keyword → `(t.note LIKE ? OR c.name LIKE ?)` ค่าคือ `'%$keyword%'` ต้องใส่ใน args **2 ครั้ง**
 
 ---
 
 ## Step 6 — สรุปยอด (SUM / GROUP BY)
 
-### getMonthSummary
+### ยอดเดือนนี้ (`home_page`)
 ```sql
 SELECT type, SUM(amount) AS total
 FROM transactions
 WHERE date LIKE ?
 GROUP BY type
 ```
-ได้กลับมาไม่เกิน 2 แถว (`income` กับ `expense`) และ **อาจไม่มีเลย** ถ้าเดือนนั้นว่าง
-→ ตั้ง `double income = 0, expense = 0;` แล้ววนลูปแถวที่ได้ ใส่ค่าตาม `row['type']`
-→ ตัวเลขจาก SQLite อาจเป็น `int` หรือ `double` ให้อ่านแบบ `(row['total'] as num).toDouble()`
+ได้กลับมาไม่เกิน 2 แถว และ **อาจไม่มีเลย** ถ้าเดือนนั้นว่าง → เริ่มที่ 0 แล้ววนลูปใส่ค่า
+ตัวเลขจาก SQLite อาจเป็น `int` หรือ `double` → ใช้ `toDouble(row['total'])` (มีใน main.dart)
 
-### getTotalBalance
-ใช้ `CASE WHEN` ทำให้รายจ่ายติดลบแล้วรวม:
+### ยอดคงเหลือทั้งหมด
 ```sql
 SELECT COALESCE(SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END), 0) AS balance
 FROM transactions
 ```
-`COALESCE(x, 0)` = ถ้า x เป็น null (ไม่มีข้อมูล) ให้ใช้ 0
+`COALESCE(x, 0)` = ถ้า x เป็น null (ไม่มีข้อมูลเลย) ให้ใช้ 0
 
-### getExpenseByCategory
-JOIN เหมือน Step 4 + `WHERE t.type = 'expense' AND t.date LIKE ?` + `GROUP BY c.id` + `ORDER BY total DESC`
-แล้วสร้าง `CategoryTotal(...)` จากแต่ละแถวเอง (class นี้ไม่มี fromMap)
+### รายจ่ายแยกหมวด (`stats_page`)
+JOIN แบบ Step 4 + `WHERE t.type = 'expense' AND t.date LIKE ?` + `GROUP BY c.id` + `ORDER BY total DESC`
+SELECT ให้ได้ `c.name, c.color, SUM(t.amount) AS total`
 
-### getMonthlyTotals
-- `substr(date, 1, 7)` ตัด `'2026-11-21'` → `'2026-11'` ใช้ GROUP BY รายเดือน
-- เดือนที่ไม่มีข้อมูลจะไม่มีแถวกลับมา → แปลงผลเป็น `Map` ก่อน แล้ววนตาม `months` ที่รับมา ถ้าไม่เจอให้ใส่ 0
-
-✅ `--plain-name "Step 6"`
+### ย้อนหลัง 6 เดือน (`stats_page`)
+- `substr(date, 1, 7)` ตัด `'2026-11-21'` เหลือ `'2026-11'` → `GROUP BY` รายเดือน
+- เดือนที่ไม่มีข้อมูลจะไม่มีแถวกลับมา → สร้าง list 6 เดือนเองก่อน แล้วเติมค่าจากผล query (ไม่เจอ = 0)
 
 ---
 
-## Step 7 — Budget
+## Step 7 — งบประมาณ (`budget_page`)
 
-- `getBudget`: `db.query` + `where: 'month = ?'` → ถ้า `rows.isEmpty` return `null` ไม่งั้น `Budget.fromMap(rows.first)`
-- `saveBudget`: คอลัมน์ `month` เป็น `UNIQUE` → insert ซ้ำเดือนเดิมจะ error
-  ใช้ `conflictAlgorithm` ให้มันแทนที่แถวเดิมแทน:
+- อ่าน: `query('budgets', where: 'month = ?', whereArgs: [_month])` → `rows.isEmpty ? null : toDouble(rows.first['amount'])`
+- บันทึก: คอลัมน์ `month` เป็น `UNIQUE` → insert ซ้ำเดือนเดิมจะ error ให้ใช้ `conflictAlgorithm` แทนที่แถวเดิม:
   ```dart
-  await db.insert('table', map, conflictAlgorithm: ConflictAlgorithm.replace);
+  await widget.database.insert('budgets', {'month': _month, 'amount': value},
+      conflictAlgorithm: ConflictAlgorithm.replace);
   ```
 
-✅ `--plain-name "Step 7"`
-
 ---
 
-## Step 8 — Savings Goals
+## Step 8 — เป้าออม (`goals_page`)
 
-- `getGoals / insertGoal / updateGoal / deleteGoal` ใช้แพทเทิร์นเดิมจาก Step 3–5 ทั้งหมด
-- `addToGoal`: ให้ SQL บวกเลขเอง (ไม่ต้อง query ก่อน):
+- `_refreshGoals / _insertGoal / _deleteGoal` ใช้แพทเทิร์นเดิมจาก Step 3–5
+- `_addMoney`: ให้ SQL บวกเลขเอง ไม่ต้อง query ก่อน
   ```dart
-  await db.rawUpdate('UPDATE savings_goals SET saved_amount = saved_amount + ? WHERE id = ?', [amount, id]);
+  await widget.database.rawUpdate(
+      'UPDATE savings_goals SET saved_amount = saved_amount + ? WHERE id = ?', [amount, id]);
   ```
 
-✅ `flutter test` (รันทั้งหมด) ต้องผ่านครบ 24 เทส 🎉
-
 ---
-
-## หลังจากนี้: เรียก backend จากหน้าจอ (frontend)
-
-ดูตัวอย่างใน `lib/frontend/screens/db_test_screen.dart` แพทเทิร์นของทุกหน้าคือ:
-
-```dart
-class _HomeScreenState extends State<HomeScreen> {
-  List<TransactionModel> _recent = [];
-
-  @override
-  void initState() {
-    super.initState();
-    _load();                                   // 1. เปิดหน้า -> โหลด
-  }
-
-  Future<void> _load() async {
-    final data = await DatabaseHelper.instance.getTransactions(limit: 5);
-    setState(() => _recent = data);            // 2. ได้ข้อมูล -> วาดใหม่
-  }
-
-  Future<void> _openAdd() async {
-    await Navigator.push(context, MaterialPageRoute(builder: (_) => const AddTransactionScreen()));
-    _load();                                   // 3. กลับมาจากหน้าเพิ่ม -> โหลดใหม่
-  }
-}
-```
 
 ## ปัญหาที่เจอบ่อย
 
 | อาการ | สาเหตุ / วิธีแก้ |
 |---|---|
-| `MissingPluginException` / แอปพังทันทีตอนเปิด DB | รันบน Chrome หรือ macOS desktop → sqflite ใช้ไม่ได้ ต้องรันบน Android emulator / iOS simulator |
-| แก้ `onCreate` แล้วไม่มีอะไรเปลี่ยน | ไฟล์ DB เดิมยังอยู่ → ลบแอปจาก emulator แล้วรันใหม่ |
-| `no such column: xxx` | ชื่อคอลัมน์ใน SQL ไม่ตรงกับ schema.dart (เช่น `categoryId` vs `category_id`) |
-| `type 'int' is not a subtype of type 'double'` | อ่านตัวเลขด้วย `(x as num).toDouble()` |
-| `FOREIGN KEY constraint failed` | ใส่ `category_id` ที่ไม่มีอยู่จริงในตาราง categories |
+| ค้างที่ "Opening database..." หรือขึ้น `UnimplementedError` | ยังไม่ได้ทำ Step 1 |
+| บน Chrome error เรื่อง `sqflite_sw.js` / `sqlite3.wasm` | ไฟล์ใน `web/` หาย → รัน `dart run sqflite_common_ffi_web:setup` ใหม่ (หรือ copy จาก zip ของอาจารย์) |
+| แก้ `onCreate` แล้วไม่มีอะไรเปลี่ยน | DB เดิมยังอยู่ → Clear site data (Chrome) / Uninstall (emulator) |
+| `no such column: xxx` | ชื่อคอลัมน์ไม่ตรงกับ SQL ใน main.dart (เช่น `categoryId` vs `category_id`) |
+| `type 'int' is not a subtype of type 'double'` | ใช้ `toDouble(row['x'])` |
+| `FOREIGN KEY constraint failed` | `category_id` ที่ใส่ไม่มีอยู่จริงในตาราง categories |
 | `UNIQUE constraint failed: budgets.month` | ลืม `conflictAlgorithm: ConflictAlgorithm.replace` |
-| `database is locked` | ลืม `await` ที่ไหนสักที่ |
+| `setState() called after dispose()` / ใช้ `context` หลัง `await` แล้ว warning | เช็ค `if (!mounted) return;` ก่อนใช้ context/setState หลัง await |
+| หน้าจอไม่อัปเดตหลัง insert/delete | ลืมเรียกฟังก์ชัน refresh ใหม่ |
