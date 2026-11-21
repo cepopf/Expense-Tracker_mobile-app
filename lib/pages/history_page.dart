@@ -40,6 +40,18 @@ class _HistoryPageState extends State<HistoryPage> {
     //   (filter ไหนเป็น null/ว่าง = ไม่กรอง)
     // - เรียงวันที่ใหม่ -> เก่า
     // แล้ว setState(() => _transactions = rows)
+    final data = await widget.database.rawQuery('''
+      SELECT transactions.*,
+           categories.name AS category_name,
+           categories.icon AS category_icon,
+           categories.color AS category_color
+      FROM transactions
+      JOIN categories ON categories.id = transactions.category_id
+      ORDER BY transactions.date DESC, transactions.id DESC
+    ''');
+    setState(() {
+      _transactions = data;
+    });
   }
 
   Future<void> _deleteTransaction(int id) async {

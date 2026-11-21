@@ -13,7 +13,11 @@ import '../main.dart';
 class TransactionFormPage extends StatefulWidget {
   final Database database;
   final Map<String, dynamic>? transaction;
-  const TransactionFormPage({super.key, required this.database, this.transaction});
+  const TransactionFormPage({
+    super.key,
+    required this.database,
+    this.transaction,
+  });
 
   @override
   State<TransactionFormPage> createState() => _TransactionFormPageState();
@@ -53,6 +57,14 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   Future<void> _loadCategories() async {
     // TODO (Step 3): อ่านหมวดเฉพาะ type ที่เลือกอยู่ (_type) เก็บใน _categories แล้ว setState
     // เรียกใหม่ทุกครั้งที่ผู้ใช้สลับ Income/Expense
+    final data = await widget.database.query(
+      'categories',
+      where: 'type = ?',
+      whereArgs: [_type],
+    );
+    setState(() {
+      _categories = data;
+    });
   }
 
   Future<void> _saveTransaction() async {
@@ -61,6 +73,20 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     // 2. สร้าง Map: type, amount, category_id, note, date (ใช้ dateKey(_date))
     // 3. _isEdit ? update ตาม id เดิม : insert ใหม่
     // 4. Navigator.pop(context) กลับหน้าเดิม
+    final amount = double.tryParse(_amountController.text);
+    if (amount == null || _categoryId == null) {
+      return;
+    }
+
+    await widget.database.insert('transactions', {
+      'type': _type,
+      'amount': amount,
+      'category_id': _categoryId,
+      'note': _noteController.text,
+      'date': dateKey(_date),
+    });
+    if (!mounted) return;
+    Navigator.pop(context);
   }
 
   Future<void> _deleteTransaction() async {
@@ -75,17 +101,37 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
         title: Text(_isEdit ? 'Edit transaction' : 'Add transaction'),
         actions: [
           if (_isEdit)
-            IconButton(onPressed: _deleteTransaction, icon: const Icon(Icons.delete_outline)),
+            IconButton(
+              onPressed: _deleteTransaction,
+              icon: const Icon(Icons.delete_outline),
+            ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text('type: $_type  ·  date: ${dateKey(_date)}  ·  category_id: $_categoryId'),
-          TextField(controller: _amountController, decoration: const InputDecoration(labelText: 'Amount')),
-          TextField(controller: _noteController, decoration: const InputDecoration(labelText: 'Note')),
+          Text(
+            'type: $_type  ·  date: ${dateKey(_date)}  ·  category_id: $_categoryId',
+          ),
+          TextField(
+            controller: _amountController,
+            decoration: const InputDecoration(labelText: 'Amount'),
+          ),
+          TextField(
+            controller: _noteController,
+            decoration: const InputDecoration(labelText: 'Note'),
+          ),
           const SizedBox(height: 8),
-          for (final c in _categories) Text('$c'),
+          for (final c in _categories)
+            ListTile(
+              title: Text('${c['name']}'),
+              selected: c['id'] == _categoryId,
+              onTap: () {
+                setState(() {
+                  _categoryId = c['id'];
+                });
+              },
+            ),
           const SizedBox(height: 16),
           FilledButton(onPressed: _saveTransaction, child: const Text('Save')),
         ],
