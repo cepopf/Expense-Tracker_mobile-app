@@ -1,110 +1,95 @@
 # Bloomie — Task ทั้งหมด (ITCS259)
 
 > อ้างอิงจาก proposal: Scope ข้อ 1 (Mobile App + Local Database)
-> Stack: Flutter + Dart, sqflite, fl_chart, flutter_local_notifications, intl
-> สถานะ: setup + โครงแบบ Quiz 4 Q1 (`lib/main.dart` + `lib/pages/`) + รันบน Chrome ได้ เสร็จแล้ว
-> ต่อไป: เชื่อม DB เองตาม `DB_GUIDE.md` (ตารางว่า Step ไหนแก้ไฟล์ไหนอยู่ในนั้น)
-> schema ฉบับจริงอยู่ใน `lib/main.dart` (ด้านล่างเป็นฉบับร่าง) · โครงโฟลเดอร์ใน Phase 1 ด้านล่างเป็นแผนเก่า ใช้ไม่ได้แล้ว
+> Stack: Flutter + Dart, sqflite (+ sqflite_common_ffi_web สำหรับ Chrome), fl_chart, flutter_local_notifications, intl
+> โครงโปรเจ็ค: แบบ Quiz 4 Q1 → `lib/main.dart` + `lib/pages/` (เหตุผลอยู่ใน `docs/adr/`)
+> schema ฉบับจริงอยู่ใน `lib/main.dart` · วิธีเชื่อม DB ทีละ Step อยู่ใน `DB_GUIDE.md`
+
+---
+
+## ความคืบหน้าบทเรียน
+
+| บท | เรื่อง | ไฟล์ | สถานะ |
+|---|---|---|---|
+| 1 | เปิด DB + สร้าง 4 ตาราง | `main.dart` | ✅ |
+| 2 | ใส่หมวดเริ่มต้น + เปิด foreign key | `main.dart` | ✅ |
+| 3 | อ่าน / เพิ่ม / แก้หมวด | `categories_page.dart` | ✅ |
+| 4 | เพิ่มรายการ + ดูรายการ (JOIN) | `transaction_form_page.dart`, `history_page.dart` | ✅ |
+| 5 | แก้ไข / ลบ รายการ + ลบหมวด | `transaction_form_page.dart`, `history_page.dart`, `categories_page.dart` | ⏳ กำลังทำ |
+| 6 | ค้นหา / กรอง | `history_page.dart` | |
+| 7 | สรุปยอด (Dashboard + Stats) | `home_page.dart`, `stats_page.dart` | |
+| 8 | งบประมาณ | `budget_page.dart` | |
+| 9 | เป้าออม | `goals_page.dart` | |
+| 10+ | UI ตาม mockup, แจ้งเตือน | ทุกหน้า | |
 
 ---
 
 ## Phase 0 — Proposal (ส่ง 26 พ.ย. 2026)
 
-- [ ] อ่าน proposal ให้จบ (เพื่อนเจนมา) — ต้องอธิบายได้ทุกข้อ เพราะอาจารย์จะเทียบแอปจริงกับ proposal
-- [ ] เช็คชื่อ + รหัสนักศึกษาสมาชิกทุกคนให้ถูก
-- [ ] ตัดสินใจว่าจะตัด/ลดขอบเขต feature ไหนไหม **ก่อนส่ง** (ส่งไปแล้วถือว่าสัญญาไว้ 8 feature)
-- [ ] ทุกคนในกลุ่มส่งไฟล์เดียวกันใน MyCourse
+- [x] อ่าน proposal ให้จบ (เพื่อนเจนมา) — ต้องอธิบายได้ทุกข้อ เพราะอาจารย์จะเทียบแอปจริงกับ proposal
+- [x] เช็คชื่อ + รหัสนักศึกษาสมาชิกทุกคนให้ถูก
+- [x] ตัดสินใจว่าจะตัด/ลดขอบเขต feature ไหนไหม **ก่อนส่ง** (ส่งไปแล้วถือว่าสัญญาไว้ 8 feature)
+- [x] ทุกคนในกลุ่มส่งไฟล์เดียวกันใน MyCourse
 
 ## Phase 1 — Setup
 
-- [ ] ติดตั้ง/เช็ค: `flutter doctor` ต้องผ่าน Android toolchain (Android Studio + emulator) หรือ Xcode (iOS Simulator)
-- [x] รันบน Chrome ได้ด้วย `sqflite_common_ffi_web` (`flutter run -d chrome`) เหมือนตอนสอบ — emulator เอาไว้ทดสอบตอนท้าย
-- [ ] `git init` + สร้าง repo บน GitHub + เชิญเพื่อนในกลุ่ม (ตอนนี้โฟลเดอร์ยังไม่เป็น git repo)
-- [ ] แก้ `pubspec.yaml`: description, เพิ่ม dependency
-  ```bash
-  flutter pub add sqflite path intl fl_chart flutter_local_notifications
-  ```
-- [ ] ลบโค้ด counter ตัวอย่างใน `lib/main.dart` และ `test/widget_test.dart`
-- [ ] วางโครงโฟลเดอร์
+- [ ] `flutter doctor` ผ่าน Android toolchain (Android Studio + emulator) — **ข้ามไปก่อน** ใช้ Chrome แทน ค่อยทำตอนจะทดสอบบนมือถือ
+- [x] รันบน Chrome ได้ด้วย `sqflite_common_ffi_web` (`flutter run -d chrome`) เหมือนตอนสอบ
+- [x] `git init` + repo บน GitHub (https://github.com/cepopf/Expense-Tracker_mobile-app) + push แล้ว
+- [ ] เชิญเพื่อนในกลุ่มเข้า repo (GitHub → Settings → Collaborators)
+- [x] เพิ่ม dependency ใน `pubspec.yaml` (sqflite, sqflite_common_ffi_web, intl, fl_chart, flutter_local_notifications)
+- [x] ลบโค้ด counter ตัวอย่าง
+- [x] วางโครงโฟลเดอร์แบบ Quiz 4 Q1
   ```
   lib/
-    main.dart
-    theme.dart              // สี pastel, font, ThemeData
-    models/                 // TransactionModel, Category, Budget, SavingsGoal
-    db/database_helper.dart // เปิด DB, สร้างตาราง, CRUD
-    screens/                // หน้าจอแต่ละหน้า
-    widgets/                // widget ที่ใช้ซ้ำ (การ์ด, list tile, progress bar)
-    utils/format.dart       // format เงิน/วันที่ด้วย intl
-    services/notification_service.dart
+    main.dart     // เปิด DB + SQL สร้างตาราง + สี/format ที่ใช้ร่วมกัน
+    pages/        // หน้าจอ 7 หน้า รับ Database ทาง constructor
+  web/
+    sqflite_sw.js, sqlite3.wasm   // ให้ sqflite รันบน Chrome ได้
   ```
 
-## Phase 2 — Design (ทำก่อนเขียนโค้ด จะได้ไม่หลง)
+## Phase 2 — Design
 
-- [ ] กำหนดธีม pastel: สีหลัก 4–5 สี (เช่น ชมพู, เขียวมิ้นต์, ม่วงลาเวนเดอร์, เหลือง), สีรายรับ (เขียว) / รายจ่าย (แดงอ่อน)
-- [ ] ร่างหน้าจอ (กระดาษหรือ Figma ก็ได้) ทั้ง 7 หน้า ด้านล่าง
-- [ ] การนำทาง: `BottomNavigationBar` 4 แท็บ = Home / History / Stats / Goals + ปุ่ม FAB "+" เพิ่มรายการ + หน้า Settings (Budget, Categories) จากไอคอนมุมขวาบน
+- [x] กำหนดธีม pastel (สีอยู่ใน `AppColors` ใน main.dart และ Style guide ใน mockup)
+- [x] ร่างหน้าจอทั้ง 7 หน้า → mockup: https://claude.ai/artifact/SECf6MXLe3p7hRNPLCZwSf
+- [x] ออกแบบการนำทาง: `BottomNavigationBar` = Home / History / + / Stats / Goals, Budget กับ Categories เข้าจากไอคอนมุมขวาบน (ออกแบบแล้วใน mockup ยังไม่ได้เขียนโค้ด)
 
 ## Phase 3 — Database (หัวใจของงาน Scope 1)
 
-- [ ] `openBloomieDatabase()` ใน main.dart: `openDatabase('bloomie.db', version: 1, onCreate: ...)` แล้วส่ง `Database` ให้ทุกหน้า (แบบ Q1, ไม่มี model ใช้ Map)
-- [ ] สร้างตาราง
-
-  ```sql
-  CREATE TABLE categories (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    type TEXT NOT NULL,        -- 'income' | 'expense'
-    icon TEXT NOT NULL,        -- key เช่น 'food' (ดู categoryIcons ใน lib/main.dart)
-    color INTEGER NOT NULL     -- Color.value
-  );
-
-  CREATE TABLE transactions (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    type TEXT NOT NULL,        -- 'income' | 'expense'
-    amount REAL NOT NULL,
-    category_id INTEGER NOT NULL,
-    note TEXT,
-    date TEXT NOT NULL,        -- ISO 8601 'yyyy-MM-dd'
-    FOREIGN KEY (category_id) REFERENCES categories(id)
-  );
-
-  CREATE TABLE budgets (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    month TEXT NOT NULL UNIQUE, -- 'yyyy-MM'
-    amount REAL NOT NULL
-  );
-
-  CREATE TABLE savings_goals (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    name TEXT NOT NULL,
-    target_amount REAL NOT NULL,
-    saved_amount REAL NOT NULL DEFAULT 0,
-    deadline TEXT              -- nullable
-  );
-  ```
-- [ ] ใส่หมวดหมู่เริ่มต้นใน `onCreate`: Food, Transportation, Shopping, Education, Entertainment, Others (expense) / Salary, Allowance, Part-time, Others (income)
-- [ ] CRUD: insert / update / delete / query ของทุกตาราง
-- [ ] Query สรุปที่ต้องใช้
-  - [ ] รวมรายรับ/รายจ่ายของเดือน: `SELECT type, SUM(amount) FROM transactions WHERE date LIKE '2026-11%' GROUP BY type`
-  - [ ] รายจ่ายแยกตามหมวด (ใช้ทำ pie chart): `JOIN categories ... GROUP BY category_id`
-  - [ ] รายจ่ายรายเดือนย้อนหลัง 6 เดือน (ใช้ทำ bar chart): `GROUP BY substr(date,1,7)`
-  - [ ] ค้นหา/กรอง: `WHERE note LIKE ? AND type = ? AND category_id = ? AND date BETWEEN ? AND ?`
-- [ ] ตัดสินใจ: ลบหมวดที่มีรายการใช้อยู่ → ไม่ให้ลบ หรือย้ายรายการไป "Others"
+- [x] `openBloomieDatabase()` ใน main.dart แล้วส่ง `Database` ให้ทุกหน้า (บทที่ 1)
+- [x] สร้าง 4 ตาราง: categories, transactions, budgets, savings_goals (บทที่ 1)
+- [x] ใส่หมวดเริ่มต้น 12 หมวดใน `onCreate` + เปิด foreign key (บทที่ 2)
+- [x] ตัดสินใจ: ลบหมวดที่มีรายการใช้อยู่ → **ไม่ให้ลบ** (ข้อเสนอ เปลี่ยนได้ — ดู `docs/adr/0010-category-delete-rule.md`)
+- CRUD แยกตามตาราง
+  - [x] categories: อ่าน / เพิ่ม / แก้ (บทที่ 3)
+  - [ ] categories: ลบ (บทที่ 5)
+  - [x] transactions: เพิ่ม / อ่านแบบ JOIN (บทที่ 4)
+  - [ ] transactions: แก้ / ลบ (บทที่ 5)
+  - [ ] transactions: ค้นหา / กรอง (บทที่ 6)
+  - [ ] budgets: อ่าน / บันทึก (บทที่ 8)
+  - [ ] savings_goals: อ่าน / เพิ่ม / เติมเงิน / ลบ (บทที่ 9)
+- [ ] Query สรุป (บทที่ 7)
+  - [ ] ยอดคงเหลือทั้งหมด
+  - [ ] รวมรายรับ/รายจ่ายของเดือน
+  - [ ] รายจ่ายแยกตามหมวด (pie chart)
+  - [ ] ยอดย้อนหลัง 6 เดือน (bar chart)
 
 ## Phase 4 — หน้าจอ / Feature (ตาม proposal ทั้ง 8 ข้อ)
 
+> ตอนนี้ทุกหน้ามี UI ชั่วคราวที่พิมพ์ข้อมูลดิบออกมา ข้อใน Phase นี้คือ UI จริงตาม mockup
+
 ### F1. Income & Expense Tracking — หน้า Add/Edit Transaction
-- [ ] สลับ Income / Expense (`SegmentedButton` หรือ `ToggleButtons`)
-- [ ] ช่องจำนวนเงิน (`TextFormField`, keyboard ตัวเลข), validate > 0
-- [ ] เลือกหมวด (Dropdown/Grid ไอคอน) — แสดงเฉพาะหมวดของ type ที่เลือก
+- [ ] สลับ Income / Expense (`SegmentedButton`)
+- [ ] ช่องจำนวนเงิน (keyboard ตัวเลข), validate > 0
+- [ ] เลือกหมวด (Grid ไอคอน) — แสดงเฉพาะหมวดของ type ที่เลือก
 - [ ] เลือกวันที่ (`showDatePicker`), โน้ต
 - [ ] ปุ่ม Save → insert หรือ update (ถ้าเปิดมาจากโหมดแก้ไข)
 - [ ] ลบ: ปัดซ้ายใน list (`Dismissible`) + ถามยืนยัน (`AlertDialog`)
 
 ### F2. Category Management — หน้า Categories
 - [ ] list หมวดแยก income / expense
-- [ ] เพิ่ม/แก้ไข: ชื่อ, เลือกไอคอนจากชุดที่กำหนดไว้, เลือกสี pastel
-- [ ] ลบ (ตามกฎที่ตัดสินใจใน Phase 3)
+- [ ] เพิ่ม/แก้ไข: ชื่อ, เลือกไอคอน, เลือกสี pastel (ปุ่มดินสอ → dialog)
+- [ ] ลบ (ห้ามลบหมวดที่มีรายการใช้อยู่ → SnackBar บอกผู้ใช้)
 
 ### F3. Dashboard — หน้า Home
 - [ ] การ์ดยอดคงเหลือ (Total balance = รายรับทั้งหมด − รายจ่ายทั้งหมด)
@@ -116,57 +101,58 @@
 ### F4. Transaction History — หน้า History
 - [ ] list ทั้งหมด เรียงวันที่ใหม่→เก่า, จัดกลุ่มตามวัน
 - [ ] ช่องค้นหา (ค้นจาก note / ชื่อหมวด)
-- [ ] ตัวกรอง: type, หมวด, เดือน/ช่วงวันที่ (bottom sheet)
+- [ ] ตัวกรอง: type, เดือน
 - [ ] แตะรายการ → ไปหน้า Edit
 
 ### F5. Budget Planning — หน้า Budget
-- [ ] ตั้งงบรวมต่อเดือน (insert หรือ update ตาม `month`)
+- [ ] ตั้งงบรวมต่อเดือน (บันทึกซ้ำเดือนเดิม = แทนที่)
 - [ ] แสดง ใช้ไป / งบ / เหลือ / %
 - [ ] (ถ้ามีเวลา) งบแยกตามหมวด — **ไม่ได้สัญญาใน proposal ไม่ต้องทำก็ได้**
 
 ### F6. Financial Statistics — หน้า Stats (fl_chart)
 - [ ] เลือกเดือน (ลูกศร ◀ ▶)
 - [ ] `PieChart` รายจ่ายแยกหมวด + legend เป็น %
-- [ ] `BarChart` รายจ่ายย้อนหลัง 6 เดือน (หรือ รายรับ vs รายจ่าย)
+- [ ] `BarChart` รายรับ vs รายจ่าย ย้อนหลัง 6 เดือน
 - [ ] กรณีไม่มีข้อมูล → แสดง empty state แทนกราฟว่าง
 
 ### F7. Savings Goals — หน้า Goals
 - [ ] list เป้าหมาย + progress bar (saved / target)
 - [ ] เพิ่ม/แก้ไข/ลบ เป้าหมาย (ชื่อ, เป้า, deadline)
 - [ ] ปุ่ม "เพิ่มเงินออม" → บวก `saved_amount`
-- [ ] ครบเป้า → แสดง badge/ข้อความยินดี 🎉
+- [ ] ครบเป้า → แสดงข้อความยินดี
 
 ### F8. Budget Notifications — flutter_local_notifications
-- [ ] `NotificationService.init()` ใน `main()` (ต้อง `WidgetsFlutterBinding.ensureInitialized()` ก่อน)
+- [x] Android: เปิด core library desugaring ใน `android/app/build.gradle.kts` (ไม่งั้น build ไม่ผ่าน)
+- [ ] init notifications ใน `main()`
 - [ ] ขอ permission (Android 13+ ต้องขอ `POST_NOTIFICATIONS`, iOS ขอตอน init)
-- [ ] Android: เปิด core library desugaring ใน `android/app/build.gradle(.kts)` ตาม README ของ package (ไม่งั้น build ไม่ผ่าน)
-- [ ] Logic แบบ basic: หลังบันทึกรายจ่ายทุกครั้ง คำนวณ % ของงบเดือนนี้ → ถ้าข้าม 80% หรือ 100% เป็นครั้งแรกในเดือนนั้น → `show()` แจ้งเตือนทันที
-  (ไม่ต้องทำ scheduled/background notification)
-- [ ] กันแจ้งซ้ำ: เก็บว่าเดือนนี้แจ้งไปแล้วระดับไหน (เพิ่มคอลัมน์ `notified_level` ในตาราง budgets)
+- [ ] Logic แบบ basic: หลังบันทึกรายจ่ายทุกครั้ง คำนวณ % ของงบเดือนนี้ → ถ้าข้าม 80% หรือ 100% เป็นครั้งแรกในเดือนนั้น → แจ้งเตือนทันที
+- [ ] กันแจ้งซ้ำ: ใช้คอลัมน์ `notified_level` ในตาราง budgets (มีในตารางแล้ว)
+- หมายเหตุ: บน Chrome แจ้งเตือนไม่ทำงานเต็มที่ ต้องทดสอบบน emulator (ดู `docs/adr/0009-basic-budget-notifications.md`)
 
 ## Phase 5 — ของที่ต้องมีทุกหน้า
 
-- [ ] format เงิน: `NumberFormat.currency(locale: 'th_TH', symbol: '฿')`
-- [ ] format วันที่: `DateFormat('d MMM yyyy')`
-- [ ] validate ฟอร์มทุกฟอร์ม (`Form` + `GlobalKey<FormState>`)
+- [x] ฟังก์ชัน format เงิน/วันที่ (`formatMoney`, `formatDate`, `dateKey`, `monthKey` ใน main.dart)
+- [ ] ใช้ format เงิน/วันที่ในทุกหน้า
+- [ ] validate ฟอร์มทุกฟอร์ม
 - [ ] empty state (ยังไม่มีรายการ / ยังไม่ตั้งงบ / ยังไม่มีเป้าหมาย)
 - [ ] `SnackBar` หลัง save/delete
-- [ ] icon แอป + ชื่อแอป "Bloomie" (Android `AndroidManifest.xml` label, iOS `Info.plist` CFBundleDisplayName)
+- [x] ชื่อแอป "Bloomie" (Android + iOS)
+- [ ] icon แอป
 
 ## Phase 6 — Testing
 
+- [x] เทสอัตโนมัติ Step 1–3 (`test/database_test.dart`) ผ่าน
 - [ ] ทดสอบด้วยมือตาม checklist: เพิ่ม/แก้/ลบ ทุก feature, ปิดแอปแล้วเปิดใหม่ข้อมูลยังอยู่
 - [ ] ทดสอบ edge case: ไม่มีข้อมูล, จำนวนเงินมาก, ข้ามเดือน, งบ = 0
-- [ ] เขียน unit test เล็กๆ สำหรับฟังก์ชันคำนวณ (% งบ, ยอดคงเหลือ) — proposal เขียนไว้ว่า "tested"
-- [ ] `flutter analyze` ไม่มี error
+- [ ] `flutter analyze` ไม่มี error (เช็คตอนท้ายอีกรอบ)
 - [ ] build จริง: `flutter build apk` ลองลงมือถือ
 
 ## Phase 7 — ส่งงานสุดท้าย (เช็คกับอาจารย์ว่าต้องส่งอะไรบ้าง)
 
-- [ ] ใส่ข้อมูลตัวอย่าง (seed) ไว้ใช้ตอน demo จะได้มีกราฟสวยๆ
+- [ ] ใส่ข้อมูลตัวอย่างไว้ใช้ตอน demo จะได้มีกราฟสวยๆ
 - [ ] Final report / slide / วิดีโอ demo (แล้วแต่อาจารย์กำหนด)
 - [ ] README: วิธีรัน, screenshot, สมาชิก
-- [ ] ซ้อม demo: เตรียมอธิบาย DB schema, การทำงานของ sqflite, การคำนวณงบ, notification
+- [ ] ซ้อม demo: เตรียมอธิบาย DB schema, การทำงานของ sqflite, การคำนวณงบ, notification (อ่าน `docs/adr/` ประกอบ)
 
 ---
 
@@ -174,16 +160,6 @@
 
 | คน | งาน |
 |---|---|
-| A | Setup, DB + model ทั้งหมด (Phase 3), Budget + Notification (F5, F8) |
+| A | DB (Phase 3), Budget + Notification (F5, F8) |
 | B | Theme, Add/Edit, History, Categories (F1, F2, F4) |
 | C | Dashboard, Stats + charts, Savings Goals (F3, F6, F7) |
-
-ให้ A ทำ openBloomieDatabase() (Step 1–3) ให้เสร็จก่อน คนอื่นทำ UI ด้วยข้อมูลปลอมไปก่อนได้
-
-## ลำดับที่แนะนำ (ถ้าทำเองคนเดียว)
-
-1. Setup → DB + model → Add transaction → Home แสดงรายการ (**ได้แอปที่ใช้งานได้จริงตั้งแต่ตรงนี้**)
-2. Edit/Delete → History + search/filter → Categories
-3. Budget → Dashboard ครบ → Stats (charts)
-4. Savings Goals → Notifications (ยากสุดเรื่อง config เก็บไว้ท้าย)
-5. ขัด UI pastel → Testing → เตรียม demo
