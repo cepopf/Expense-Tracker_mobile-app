@@ -51,13 +51,21 @@ if (kIsWeb) {
 
 ## วิธีรัน
 
-```bash
-flutter run -d chrome --web-port=5555
-```
+มี 2 แบบ:
 
-**ทำไมต้องใส่ `--web-port=5555`?**
-IndexedDB แยกตาม "origin" (เช่น `http://localhost:5555`) ถ้าไม่ล็อก port ทุกครั้งที่ `flutter run` จะได้ port ใหม่ Chrome มองเป็นคนละเว็บ เลยเห็น DB ว่างทุกรอบ ทั้งที่ข้อมูลรอบก่อนยังอยู่ (เจอจริงในบทที่ 7: หน้า Home ขึ้น ฿0.00 เพราะเปิดรอบใหม่แล้วยังไม่มีรายการ)
-นอกจากนี้ Flutter เปิด Chrome ด้วย profile แยกของโปรเจ็ค ไม่ใช่ Chrome ปกติของเรา ข้อมูลจะถูกเก็บต่อเมื่อปิดแอปด้วยการกด `q` ใน terminal
+| แบบ | คำสั่ง | ข้อมูลอยู่ข้ามรอบไหม |
+|---|---|---|
+| ง่ายสุด | `flutter run -d chrome` | ❌ มักหาย |
+| **แนะนำ** | `flutter run -d web-server --web-port=5555` แล้วเปิด http://localhost:5555 ใน Chrome ปกติของเราเอง | ✅ อยู่ (ทดสอบแล้วในบทที่ 8) |
+
+**ทำไม `-d chrome` ข้อมูลหาย?**
+1. IndexedDB แยกตาม "origin" (เช่น `http://localhost:5555`) ถ้าไม่ล็อก port ทุกครั้งจะได้ port ใหม่ Chrome มองเป็นคนละเว็บ (เจอในบทที่ 7)
+2. ถึงจะล็อก port แล้ว `-d chrome` ก็ยังเปิด Chrome ด้วย **profile ชั่วคราวของ Flutter** ไม่ใช่ Chrome ปกติของเรา Flutter พยายามเก็บข้อมูลไว้ให้ แต่มักไม่ติด (เจอในบทที่ 8: ใส่ `--web-port=5555` แล้ว History ก็ยังว่าง)
+
+**ทำไม `-d web-server` ข้อมูลไม่หาย?**
+Flutter แค่เปิด server ไว้ที่ port 5555 เราเปิดเว็บเองใน Chrome ปกติ ข้อมูลเลยเก็บใน profile ของเราเอง ที่ไม่ถูกลบ
+- ถ้ากด `R` ใน terminal แล้วหน้าไม่เปลี่ยน ให้กด refresh ในเบราว์เซอร์
+- ล้าง DB: F12 → Application → Storage → Clear site data (ทำใน Chrome ปกติ)
 
 ## ผลที่ตามมา
 

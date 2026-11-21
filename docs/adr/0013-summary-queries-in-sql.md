@@ -1,6 +1,6 @@
 # ADR 0013 — คำนวณยอดสรุปด้วย SQL (SUM / CASE WHEN / GROUP BY)
 
-- **สถานะ:** Accepted (หน้า Home เสร็จในบทที่ 7 · หน้า Stats จะใช้วิธีเดียวกันในบทที่ 8)
+- **สถานะ:** Accepted (หน้า Home เสร็จบทที่ 7 · หน้า Stats เสร็จบทที่ 8)
 - **วันที่:** 2026-11-21
 
 ## บริบท
@@ -60,6 +60,26 @@ SQL JOIN เดียวกับหน้า History (บทที่ 4) + `LIM
 ### `toDouble()` (ใน main.dart)
 - ตัวเลขจาก SQLite อาจเป็น `int` หรือ `double` → แปลงเป็น `double` เสมอ
 - `SUM` ของตารางว่างได้ `null` → `toDouble` แปลงเป็น 0 ให้ เลยไม่ต้องใช้ `COALESCE`
+
+## หน้า Stats (`_loadStats()`, บทที่ 8)
+
+### รายจ่ายแยกหมวด
+```sql
+SELECT categories.name AS name, categories.color AS color, SUM(transactions.amount) AS total
+FROM transactions
+JOIN categories ON categories.id = transactions.category_id
+WHERE transactions.type = 'expense' AND transactions.date LIKE ?
+GROUP BY categories.id
+ORDER BY total DESC
+```
+ทดสอบจริง: Food 50, Transportation 30 → ได้ 2 แถว Food อยู่บน ✔
+
+### 6 เดือนย้อนหลัง: วน query ทีละเดือน
+- ทางที่เลือก: วน `for (int i = 5; i >= 0; i--)` ทำ query แบบเดียวกับหน้า Home **6 ครั้ง** แล้ว `last6.add({'month': m, 'income': ..., 'expense': ...})`
+- ทางที่ไม่เลือก: query ครั้งเดียวด้วย `GROUP BY substr(date, 1, 7)` แล้วจับคู่เดือนเองใน Dart → เร็วกว่า แต่โค้ดซับซ้อนกว่า (ต้องเติมเดือนที่ไม่มีข้อมูลเอง)
+- เหตุผล: ใช้ query ที่รู้จักแล้ว อ่านง่ายกว่า และได้ครบ 6 เดือนเสมอ ส่วนเรื่องความเร็ว 6 query ไม่มีผลกับแอปขนาดนี้
+- `DateTime(ปี, เดือน - i, 1)` ถ้าเลขเดือนเป็น 0 หรือติดลบ Dart เลื่อนไปปีที่แล้วให้เอง (ทดสอบกด ‹ 11 ครั้งแล้ว ข้ามเป็น 2025-12 ถูกต้อง)
+- บนเว็บตัวเลข `0.0` จะพิมพ์ออกมาเป็น `0` ไม่ใช่บั๊ก
 
 ## ผลที่ตามมา
 

@@ -38,10 +38,12 @@ flutter run -d chrome
 
 ไม่ต้องมี emulator (เหมือนตอนสอบ) ข้อมูลเก็บใน IndexedDB ของ Chrome
 
-> ⚠️ ถ้ารันแค่ `flutter run -d chrome` ทุกรอบจะได้ port ใหม่ (เช่น localhost:54321 → localhost:61234) ซึ่ง Chrome มองเป็นคนละเว็บ **ข้อมูลจากรอบก่อนจะไม่โผล่** ให้รันแบบล็อก port:
+> ⚠️ `flutter run -d chrome` เปิด Chrome แบบชั่วคราวของ Flutter **ข้อมูลมักหายทุกครั้งที่รันใหม่** (เจอจริงในบทที่ 7–8 แม้ล็อก port แล้วก็ยังหาย)
+> ถ้าอยากให้ข้อมูลอยู่ข้ามรอบ ให้รันแบบนี้แทน แล้วเปิด **http://localhost:5555** ใน Chrome ปกติของเราเอง:
 > ```bash
-> flutter run -d chrome --web-port=5555
+> flutter run -d web-server --web-port=5555
 > ```
+> ข้อมูลจะเก็บอยู่ใน Chrome ปกติ ปิด/เปิดใหม่ก็ยังอยู่ (ถ้ากด `R` แล้วหน้าไม่เปลี่ยน ให้กด refresh ในเบราว์เซอร์)
 
 ### ตารางงาน: Step ไหนแก้ไฟล์ไหน
 

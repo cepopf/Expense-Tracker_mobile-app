@@ -18,8 +18,8 @@
 | 5 | แก้ไข / ลบ รายการ + ลบหมวด | `transaction_form_page.dart`, `history_page.dart`, `categories_page.dart` | ✅ |
 | 6 | ค้นหา / กรอง | `history_page.dart` | ✅ |
 | 7 | สรุปยอดหน้า Home (Dashboard) | `home_page.dart` | ✅ |
-| 8 | สรุปยอดหน้า Stats (แยกหมวด + 6 เดือน) | `stats_page.dart` | ⏳ กำลังทำ |
-| 9 | งบประมาณ | `budget_page.dart` | |
+| 8 | สรุปยอดหน้า Stats (แยกหมวด + 6 เดือน) | `stats_page.dart` | ✅ |
+| 9 | งบประมาณ | `budget_page.dart` | ⏳ กำลังทำ |
 | 10 | เป้าออม | `goals_page.dart` | |
 | 11+ | UI ตาม mockup, แจ้งเตือน | ทุกหน้า | |
 
@@ -35,7 +35,7 @@
 ## Phase 1 — Setup
 
 - [ ] `flutter doctor` ผ่าน Android toolchain (Android Studio + emulator) — **ข้ามไปก่อน** ใช้ Chrome แทน ค่อยทำตอนจะทดสอบบนมือถือ
-- [x] รันบน Chrome ได้ด้วย `sqflite_common_ffi_web` เหมือนตอนสอบ — ใช้ `flutter run -d chrome --web-port=5555` ข้อมูลจะได้ไม่หายระหว่างรอบ (ดู ADR 0003)
+- [x] รันบน Chrome ได้ด้วย `sqflite_common_ffi_web` เหมือนตอนสอบ — ถ้าอยากให้ข้อมูลอยู่ข้ามรอบ ใช้ `flutter run -d web-server --web-port=5555` แล้วเปิด http://localhost:5555 ใน Chrome ปกติ (ดู ADR 0003)
 - [x] `git init` + repo บน GitHub (https://github.com/cepopf/Expense-Tracker_mobile-app) + push แล้ว
 - [x] เชิญเพื่อนในกลุ่มเข้า repo แล้ว
 - [x] เพิ่ม dependency ใน `pubspec.yaml` (sqflite, sqflite_common_ffi_web, intl, fl_chart, flutter_local_notifications)
@@ -73,8 +73,8 @@
   - [x] ยอดคงเหลือทั้งหมด (บทที่ 7)
   - [x] รวมรายรับ/รายจ่ายของเดือน (บทที่ 7)
   - [x] 5 รายการล่าสุด (บทที่ 7)
-  - [ ] รายจ่ายแยกตามหมวด — pie chart (บทที่ 8)
-  - [ ] ยอดย้อนหลัง 6 เดือน — bar chart (บทที่ 8)
+  - [x] รายจ่ายแยกตามหมวด — pie chart (บทที่ 8)
+  - [x] ยอดย้อนหลัง 6 เดือน — bar chart (บทที่ 8)
 
 ## Phase 4 — หน้าจอ / Feature (ตาม proposal ทั้ง 8 ข้อ)
 
@@ -112,7 +112,7 @@
 - [ ] (ถ้ามีเวลา) งบแยกตามหมวด — **ไม่ได้สัญญาใน proposal ไม่ต้องทำก็ได้**
 
 ### F6. Financial Statistics — หน้า Stats (fl_chart)
-- [ ] เลือกเดือน (ลูกศร ◀ ▶)
+- [x] เลือกเดือน (ลูกศร ◀ ▶) — ทำงานแล้วใน UI ชั่วคราว บทที่ 8
 - [ ] `PieChart` รายจ่ายแยกหมวด + legend เป็น %
 - [ ] `BarChart` รายรับ vs รายจ่าย ย้อนหลัง 6 เดือน
 - [ ] กรณีไม่มีข้อมูล → แสดง empty state แทนกราฟว่าง

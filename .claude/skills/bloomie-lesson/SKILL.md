@@ -47,7 +47,13 @@ Keep each lesson short and in plain Thai:
 - **ตรงกับ TASKS.md:** which item
 - **แก้ไฟล์:** which files
 - Per part: why it's needed, then where it goes (rule 2), then the code, then a short line-by-line explanation compared with Q1
-- **เช็ค:** concrete click steps in `flutter run -d chrome` (or `flutter test` for main.dart steps)
+- **เช็ค:** a numbered, very detailed checklist. The user asked for this explicitly. Each step says:
+  1. What to do: the exact command or button label to click, plus where it is on screen (top-left, under the line, etc.).
+  2. What should appear: show the expected text exactly, with the numbers worked out from the user's data.
+  3. How to judge it: what counts as ✅ pass, and what a ❌ failure looks like.
+  4. What to do if it fails: the likely cause and what to send back (screenshot of X, the terminal error).
+
+  Before the click steps, include a "prepare data" step: which records must exist first, and how to check that they do (e.g. look in History first). Explain any screen area you refer to, e.g. "เหนือเส้น = ข้อมูลส่วนที่ 1".
 - **commit/push:** only after the docs are updated (rule 3)
 
 ## Project facts
