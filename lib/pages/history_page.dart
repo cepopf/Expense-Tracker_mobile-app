@@ -42,15 +42,37 @@ class _HistoryPageState extends State<HistoryPage> {
     //   (filter ไหนเป็น null/ว่าง = ไม่กรอง)
     // - เรียงวันที่ใหม่ -> เก่า
     // แล้ว setState(() => _transactions = rows)
-    final data = await widget.database.rawQuery('''
-      SELECT transactions.*,
+    String sql = '''
+    SELECT transactions.*,
            categories.name AS category_name,
            categories.icon AS category_icon,
            categories.color AS category_color
-      FROM transactions
-      JOIN categories ON categories.id = transactions.category_id
-      ORDER BY transactions.date DESC, transactions.id DESC
-    ''');
+    FROM transactions
+    JOIN categories ON categories.id = transactions.category_id
+    WHERE 1 = 1
+  ''';
+    List<Object?> args = [];
+
+    final keyword = _searchController.text;
+    if (keyword.isNotEmpty) {
+      sql += ' AND (transactions.note LIKE ? OR categories.name LIKE ?)';
+      args.add('%$keyword%');
+      args.add('%$keyword%');
+    }
+
+    if (_filterType != null) {
+      sql += ' AND transactions.type = ?';
+      args.add(_filterType);
+    }
+
+    if (_filterMonth != null) {
+      sql += ' AND transactions.date LIKE ?';
+      args.add('$_filterMonth%');
+    }
+
+    sql += ' ORDER BY transactions.date DESC, transactions.id DESC';
+
+    final data = await widget.database.rawQuery(sql, args);
     setState(() {
       _transactions = data;
     });
@@ -78,6 +100,55 @@ class _HistoryPageState extends State<HistoryPage> {
             controller: _searchController,
             decoration: const InputDecoration(labelText: 'Search'),
             onChanged: (_) => _refreshTransactions(),
+          ),
+          Wrap(
+            spacing: 8,
+            children: [
+              ChoiceChip(
+                label: const Text('All'),
+                selected: _filterType == null,
+                onSelected: (_) {
+                  setState(() {
+                    _filterType = null;
+                  });
+                  _refreshTransactions();
+                },
+              ),
+              ChoiceChip(
+                label: const Text('Expense'),
+                selected: _filterType == 'expense',
+                onSelected: (_) {
+                  setState(() {
+                    _filterType = 'expense';
+                  });
+                  _refreshTransactions();
+                },
+              ),
+              ChoiceChip(
+                label: const Text('Income'),
+                selected: _filterType == 'income',
+                onSelected: (_) {
+                  setState(() {
+                    _filterType = 'income';
+                  });
+                  _refreshTransactions();
+                },
+              ),
+              FilterChip(
+                label: const Text('This month only'),
+                selected: _filterMonth != null,
+                onSelected: (on) {
+                  setState(() {
+                    if (on) {
+                      _filterMonth = monthKey(DateTime.now());
+                    } else {
+                      _filterMonth = null;
+                    }
+                  });
+                  _refreshTransactions();
+                },
+              ),
+            ],
           ),
           Expanded(
             child: ListView(

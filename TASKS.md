@@ -15,12 +15,13 @@
 | 2 | ใส่หมวดเริ่มต้น + เปิด foreign key | `main.dart` | ✅ |
 | 3 | อ่าน / เพิ่ม / แก้หมวด | `categories_page.dart` | ✅ |
 | 4 | เพิ่มรายการ + ดูรายการ (JOIN) | `transaction_form_page.dart`, `history_page.dart` | ✅ |
-| 5 | แก้ไข / ลบ รายการ + ลบหมวด | `transaction_form_page.dart`, `history_page.dart`, `categories_page.dart` | ⏳ กำลังทำ |
-| 6 | ค้นหา / กรอง | `history_page.dart` | |
-| 7 | สรุปยอด (Dashboard + Stats) | `home_page.dart`, `stats_page.dart` | |
-| 8 | งบประมาณ | `budget_page.dart` | |
-| 9 | เป้าออม | `goals_page.dart` | |
-| 10+ | UI ตาม mockup, แจ้งเตือน | ทุกหน้า | |
+| 5 | แก้ไข / ลบ รายการ + ลบหมวด | `transaction_form_page.dart`, `history_page.dart`, `categories_page.dart` | ✅ |
+| 6 | ค้นหา / กรอง | `history_page.dart` | ✅ |
+| 7 | สรุปยอดหน้า Home (Dashboard) | `home_page.dart` | ⏳ กำลังทำ |
+| 8 | สรุปยอดหน้า Stats (แยกหมวด + 6 เดือน) | `stats_page.dart` | |
+| 9 | งบประมาณ | `budget_page.dart` | |
+| 10 | เป้าออม | `goals_page.dart` | |
+| 11+ | UI ตาม mockup, แจ้งเตือน | ทุกหน้า | |
 
 ---
 
@@ -59,20 +60,21 @@
 - [x] `openBloomieDatabase()` ใน main.dart แล้วส่ง `Database` ให้ทุกหน้า (บทที่ 1)
 - [x] สร้าง 4 ตาราง: categories, transactions, budgets, savings_goals (บทที่ 1)
 - [x] ใส่หมวดเริ่มต้น 12 หมวดใน `onCreate` + เปิด foreign key (บทที่ 2)
-- [x] ตัดสินใจ: ลบหมวดที่มีรายการใช้อยู่ → **ไม่ให้ลบ** (ข้อเสนอ เปลี่ยนได้ — ดู `docs/adr/0010-category-delete-rule.md`)
+- [x] ตัดสินใจ: ลบหมวดที่มีรายการใช้อยู่ → **ไม่ให้ลบ** (ดู `docs/adr/0010-category-delete-rule.md`)
 - CRUD แยกตามตาราง
   - [x] categories: อ่าน / เพิ่ม / แก้ (บทที่ 3)
-  - [ ] categories: ลบ (บทที่ 5)
+  - [x] categories: ลบ — ห้ามลบถ้ามีรายการใช้อยู่ (บทที่ 5)
   - [x] transactions: เพิ่ม / อ่านแบบ JOIN (บทที่ 4)
-  - [ ] transactions: แก้ / ลบ (บทที่ 5)
-  - [ ] transactions: ค้นหา / กรอง (บทที่ 6)
-  - [ ] budgets: อ่าน / บันทึก (บทที่ 8)
-  - [ ] savings_goals: อ่าน / เพิ่ม / เติมเงิน / ลบ (บทที่ 9)
-- [ ] Query สรุป (บทที่ 7)
-  - [ ] ยอดคงเหลือทั้งหมด
-  - [ ] รวมรายรับ/รายจ่ายของเดือน
-  - [ ] รายจ่ายแยกตามหมวด (pie chart)
-  - [ ] ยอดย้อนหลัง 6 เดือน (bar chart)
+  - [x] transactions: แก้ / ลบ (บทที่ 5)
+  - [x] transactions: ค้นหา / กรอง (บทที่ 6)
+  - [ ] budgets: อ่าน / บันทึก (บทที่ 9)
+  - [ ] savings_goals: อ่าน / เพิ่ม / เติมเงิน / ลบ (บทที่ 10)
+- [ ] Query สรุป
+  - [ ] ยอดคงเหลือทั้งหมด (บทที่ 7)
+  - [ ] รวมรายรับ/รายจ่ายของเดือน (บทที่ 7)
+  - [ ] 5 รายการล่าสุด (บทที่ 7)
+  - [ ] รายจ่ายแยกตามหมวด — pie chart (บทที่ 8)
+  - [ ] ยอดย้อนหลัง 6 เดือน — bar chart (บทที่ 8)
 
 ## Phase 4 — หน้าจอ / Feature (ตาม proposal ทั้ง 8 ข้อ)
 
@@ -100,9 +102,9 @@
 
 ### F4. Transaction History — หน้า History
 - [ ] list ทั้งหมด เรียงวันที่ใหม่→เก่า, จัดกลุ่มตามวัน
-- [ ] ช่องค้นหา (ค้นจาก note / ชื่อหมวด)
-- [ ] ตัวกรอง: type, เดือน
-- [ ] แตะรายการ → ไปหน้า Edit
+- [x] ช่องค้นหา (ค้นจาก note / ชื่อหมวด) — ทำงานแล้วใน UI ชั่วคราว บทที่ 6
+- [x] ตัวกรอง: type, เดือน — ทำงานแล้วใน UI ชั่วคราว บทที่ 6 (ตอนทำ UI จริงค่อยแต่งตาม mockup)
+- [x] แตะรายการ → ไปหน้า Edit (ทำงานแล้วใน UI ชั่วคราว บทที่ 5)
 
 ### F5. Budget Planning — หน้า Budget
 - [ ] ตั้งงบรวมต่อเดือน (บันทึกซ้ำเดือนเดิม = แทนที่)

@@ -72,8 +72,9 @@ setState(...) → หน้าจอวาดใหม่
 | [0007](0007-simple-code-and-learning-workflow.md) | เขียนโค้ดแบบง่ายตามอาจารย์ + เรียนทีละบท | Accepted |
 | [0008](0008-ui-design.md) | ดีไซน์ UI โทน pastel + การนำทาง | Accepted |
 | [0009](0009-basic-budget-notifications.md) | แจ้งเตือนงบแบบ basic | Proposed |
-| [0010](0010-category-delete-rule.md) | ห้ามลบหมวดที่มีรายการใช้อยู่ | Proposed |
+| [0010](0010-category-delete-rule.md) | ห้ามลบหมวดที่มีรายการใช้อยู่ | Accepted |
 | [0011](0011-git-workflow.md) | วิธีใช้ git / GitHub ในโปรเจ็คนี้ | Accepted |
+| [0012](0012-search-and-filter.md) | ค้นหา/กรองด้วย SQL ที่ต่อเงื่อนไขตามที่เลือก | Accepted |
 
 ## ประวัติการเปลี่ยนแปลงสำคัญ (Timeline)
 
@@ -84,3 +85,5 @@ setState(...) → หน้าจอวาดใหม่
 | 2026-11-21 | ลองโครงแบบแยกชั้น (backend/frontend/models/DatabaseHelper) → **เลิกใช้** เพราะซับซ้อนเกินไป อ่านไม่เข้าใจ (ดู 0002, 0007) |
 | 2026-11-21 | เปลี่ยนเป็นโครงแบบ Quiz 4 Q1 + รันบน Chrome |
 | 2026-11-21 | ขึ้น GitHub · เริ่มเรียนเชื่อม DB ทีละบท (บทที่ 1–4 เสร็จ) |
+| 2026-11-21 | บทที่ 5: แก้/ลบรายการ + ลบหมวด (ห้ามลบถ้ามีรายการใช้ → ADR 0010 Accepted) |
+| 2026-11-21 | บทที่ 6: ค้นหา/กรองในหน้า History (ADR 0012) · สร้าง skill `bloomie-lesson` (อัปเดต TASKS/ADR ก่อน push ทุกครั้ง) |
