@@ -36,7 +36,12 @@ setState(() => _transactions = rows);
 flutter run -d chrome
 ```
 
-ไม่ต้องมี emulator (เหมือนตอนสอบ) ข้อมูลเก็บใน IndexedDB ของ Chrome ปิดแล้วเปิดใหม่ข้อมูลยังอยู่
+ไม่ต้องมี emulator (เหมือนตอนสอบ) ข้อมูลเก็บใน IndexedDB ของ Chrome
+
+> ⚠️ ถ้ารันแค่ `flutter run -d chrome` ทุกรอบจะได้ port ใหม่ (เช่น localhost:54321 → localhost:61234) ซึ่ง Chrome มองเป็นคนละเว็บ **ข้อมูลจากรอบก่อนจะไม่โผล่** ให้รันแบบล็อก port:
+> ```bash
+> flutter run -d chrome --web-port=5555
+> ```
 
 ### ตารางงาน: Step ไหนแก้ไฟล์ไหน
 

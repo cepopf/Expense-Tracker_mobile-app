@@ -17,8 +17,8 @@
 | 4 | เพิ่มรายการ + ดูรายการ (JOIN) | `transaction_form_page.dart`, `history_page.dart` | ✅ |
 | 5 | แก้ไข / ลบ รายการ + ลบหมวด | `transaction_form_page.dart`, `history_page.dart`, `categories_page.dart` | ✅ |
 | 6 | ค้นหา / กรอง | `history_page.dart` | ✅ |
-| 7 | สรุปยอดหน้า Home (Dashboard) | `home_page.dart` | ⏳ กำลังทำ |
-| 8 | สรุปยอดหน้า Stats (แยกหมวด + 6 เดือน) | `stats_page.dart` | |
+| 7 | สรุปยอดหน้า Home (Dashboard) | `home_page.dart` | ✅ |
+| 8 | สรุปยอดหน้า Stats (แยกหมวด + 6 เดือน) | `stats_page.dart` | ⏳ กำลังทำ |
 | 9 | งบประมาณ | `budget_page.dart` | |
 | 10 | เป้าออม | `goals_page.dart` | |
 | 11+ | UI ตาม mockup, แจ้งเตือน | ทุกหน้า | |
@@ -35,9 +35,9 @@
 ## Phase 1 — Setup
 
 - [ ] `flutter doctor` ผ่าน Android toolchain (Android Studio + emulator) — **ข้ามไปก่อน** ใช้ Chrome แทน ค่อยทำตอนจะทดสอบบนมือถือ
-- [x] รันบน Chrome ได้ด้วย `sqflite_common_ffi_web` (`flutter run -d chrome`) เหมือนตอนสอบ
+- [x] รันบน Chrome ได้ด้วย `sqflite_common_ffi_web` เหมือนตอนสอบ — ใช้ `flutter run -d chrome --web-port=5555` ข้อมูลจะได้ไม่หายระหว่างรอบ (ดู ADR 0003)
 - [x] `git init` + repo บน GitHub (https://github.com/cepopf/Expense-Tracker_mobile-app) + push แล้ว
-- [ ] เชิญเพื่อนในกลุ่มเข้า repo (GitHub → Settings → Collaborators)
+- [x] เชิญเพื่อนในกลุ่มเข้า repo แล้ว
 - [x] เพิ่ม dependency ใน `pubspec.yaml` (sqflite, sqflite_common_ffi_web, intl, fl_chart, flutter_local_notifications)
 - [x] ลบโค้ด counter ตัวอย่าง
 - [x] วางโครงโฟลเดอร์แบบ Quiz 4 Q1
@@ -70,9 +70,9 @@
   - [ ] budgets: อ่าน / บันทึก (บทที่ 9)
   - [ ] savings_goals: อ่าน / เพิ่ม / เติมเงิน / ลบ (บทที่ 10)
 - [ ] Query สรุป
-  - [ ] ยอดคงเหลือทั้งหมด (บทที่ 7)
-  - [ ] รวมรายรับ/รายจ่ายของเดือน (บทที่ 7)
-  - [ ] 5 รายการล่าสุด (บทที่ 7)
+  - [x] ยอดคงเหลือทั้งหมด (บทที่ 7)
+  - [x] รวมรายรับ/รายจ่ายของเดือน (บทที่ 7)
+  - [x] 5 รายการล่าสุด (บทที่ 7)
   - [ ] รายจ่ายแยกตามหมวด — pie chart (บทที่ 8)
   - [ ] ยอดย้อนหลัง 6 เดือน — bar chart (บทที่ 8)
 
@@ -94,7 +94,7 @@
 - [ ] ลบ (ห้ามลบหมวดที่มีรายการใช้อยู่ → SnackBar บอกผู้ใช้)
 
 ### F3. Dashboard — หน้า Home
-- [ ] การ์ดยอดคงเหลือ (Total balance = รายรับทั้งหมด − รายจ่ายทั้งหมด)
+- [ ] การ์ดยอดคงเหลือ (Total balance = รายรับทั้งหมด − รายจ่ายทั้งหมด) — ข้อมูลพร้อมแล้ว (บทที่ 7) เหลือ UI
 - [ ] รายรับ / รายจ่าย ของเดือนนี้
 - [ ] งบคงเหลือของเดือน + `LinearProgressIndicator` (เปลี่ยนสีเมื่อเกิน 80% / 100%)
 - [ ] รายการล่าสุด 5 รายการ + ปุ่ม "ดูทั้งหมด"

@@ -65,7 +65,7 @@ git push -u origin main --force
 ## ทำงานกับเพื่อน
 
 - ก่อนเริ่มทำงานทุกครั้ง: `git pull` (ดึงงานล่าสุดของเพื่อนลงมา)
-- ⬜ ยังไม่ได้เชิญเพื่อนเข้า repo: GitHub → Settings → Collaborators → Add people
+- ✅ เชิญเพื่อนเข้า repo แล้ว (GitHub → Settings → Collaborators)
 - แบ่งไฟล์กันทำ (ดูตาราง "แบ่งงาน" ใน TASKS.md) จะได้ไม่แก้ไฟล์เดียวกันพร้อมกัน
 
 ## ไฟล์ที่ไม่ขึ้น GitHub

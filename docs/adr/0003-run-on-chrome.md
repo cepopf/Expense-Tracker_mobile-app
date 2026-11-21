@@ -52,8 +52,12 @@ if (kIsWeb) {
 ## วิธีรัน
 
 ```bash
-flutter run -d chrome
+flutter run -d chrome --web-port=5555
 ```
+
+**ทำไมต้องใส่ `--web-port=5555`?**
+IndexedDB แยกตาม "origin" (เช่น `http://localhost:5555`) ถ้าไม่ล็อก port ทุกครั้งที่ `flutter run` จะได้ port ใหม่ Chrome มองเป็นคนละเว็บ เลยเห็น DB ว่างทุกรอบ ทั้งที่ข้อมูลรอบก่อนยังอยู่ (เจอจริงในบทที่ 7: หน้า Home ขึ้น ฿0.00 เพราะเปิดรอบใหม่แล้วยังไม่มีรายการ)
+นอกจากนี้ Flutter เปิด Chrome ด้วย profile แยกของโปรเจ็ค ไม่ใช่ Chrome ปกติของเรา ข้อมูลจะถูกเก็บต่อเมื่อปิดแอปด้วยการกด `q` ใน terminal
 
 ## ผลที่ตามมา
 

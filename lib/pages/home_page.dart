@@ -30,11 +30,59 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _loadDashboard() async {
     // TODO (Step 6):
-    // 1. _totalBalance  = รายรับทั้งหมด - รายจ่ายทั้งหมด (ทุกเดือน)
-    // 2. _monthIncome / _monthExpense = ยอดรวมของเดือนนี้ (monthKey(DateTime.now()))
-    // 3. _monthBudget   = amount จากตาราง budgets ของเดือนนี้ (ไม่มีแถว = null)
-    // 4. _recent        = 5 รายการล่าสุด JOIN categories (ได้ category_name, category_icon, category_color)
-    // แล้ว setState(...)
+    final month = monthKey(DateTime.now());
+    //total balance
+    final balanceResult = await widget.database.rawQuery('''
+      SELECT SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END) AS balance
+      FROM transactions
+    ''');
+    final balance = toDouble(balanceResult.first['balance']);
+    //รายรับรายจาก in this month
+    final monthResult = await widget.database.rawQuery('''
+      SELECT type, SUM(amount) AS total
+      FROM transactions
+      WHERE date LIKE ?
+      GROUP BY type
+    ''', ['$month%']);
+    double income = 0;
+    double expense = 0;
+    for (final row in monthResult) {
+      if (row['type'] == 'income') {
+        income = toDouble(row['total']);
+      } else {
+        expense = toDouble(row['total']);
+      }
+    }
+    //budget in this month
+    final budgetResult = await widget.database.query(
+      'budgets',
+      where: 'month = ?',
+      whereArgs: [month],
+    );
+    double? budget;
+    if (budgetResult.isNotEmpty) {
+      budget = toDouble(budgetResult.first['amount']);
+    }
+    //last transaction
+    final recent = await widget.database.rawQuery('''
+      SELECT transactions.*,
+             categories.name AS category_name,
+             categories.icon AS category_icon,
+             categories.color AS category_color
+      FROM transactions
+      JOIN categories ON categories.id = transactions.category_id
+      ORDER BY transactions.date DESC, transactions.id DESC
+      LIMIT 5
+    ''');
+
+    setState(() {
+      _totalBalance = balance;
+      _monthIncome = income;
+      _monthExpense = expense;
+      _monthBudget = budget;
+      _recent = recent;
+    });
+
   }
 
   // TODO (UI): ทำหน้าตาตาม mockup
