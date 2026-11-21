@@ -4,6 +4,8 @@
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
+import 'transaction_form_page.dart';
+
 import '../main.dart';
 
 /// F4 Transaction history (ค้นหา + กรอง) — mockup: artboard "3 · Transaction History"
@@ -56,6 +58,12 @@ class _HistoryPageState extends State<HistoryPage> {
 
   Future<void> _deleteTransaction(int id) async {
     // TODO (Step 5): ลบตาม id แล้วเรียก _refreshTransactions()
+    await widget.database.delete(
+      'transactions',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    _refreshTransactions();
   }
 
   // TODO (UI): ทำหน้าตาตาม mockup (ช่องค้นหา, chip กรอง, จัดกลุ่มตามวัน, ปัดซ้ายเพื่อลบด้วย Dismissible)
@@ -78,6 +86,18 @@ class _HistoryPageState extends State<HistoryPage> {
                   ListTile(
                     title: Text('${t['note'] ?? t['category_name']}'),
                     subtitle: Text('$t'),
+                    onTap: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => TransactionFormPage(
+                            database: widget.database,
+                            transaction: t,
+                          ),
+                        ),
+                      );
+                      _refreshTransactions();
+                    },
                     trailing: IconButton(
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () => _deleteTransaction(t['id'] as int),

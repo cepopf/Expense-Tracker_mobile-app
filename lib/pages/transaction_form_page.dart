@@ -78,19 +78,36 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       return;
     }
 
-    await widget.database.insert('transactions', {
+    final data = {
       'type': _type,
       'amount': amount,
       'category_id': _categoryId,
       'note': _noteController.text,
       'date': dateKey(_date),
-    });
+    };
+
+    if (_isEdit) {
+      await widget.database.update(
+        'transactions',
+        data,
+        where: 'id = ?',
+        whereArgs: [widget.transaction!['id']],
+      );
+    } else {
+      await widget.database.insert('transactions', data);
+    }
     if (!mounted) return;
     Navigator.pop(context);
   }
 
   Future<void> _deleteTransaction() async {
     // TODO (Step 5): ลบตาม widget.transaction!['id'] แล้ว Navigator.pop(context)
+    await widget.database.delete('transactions',
+    where: 'id = ?',
+    whereArgs: [widget.transaction!['id']],
+    );
+    if (!mounted) return;
+    Navigator.pop(context);
   }
 
   // TODO (UI): ทำหน้าตาตาม mockup (ปุ่มสลับ Expense/Income, ช่องเงิน, grid หมวด, วันที่, โน้ต, ปุ่ม Save)

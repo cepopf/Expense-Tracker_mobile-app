@@ -59,10 +59,11 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   Future<void> _updateCategory(int id, String newName) async {
     // TODO (Step 3): แก้ชื่อหมวดตาม id แล้ว refresh
-    await widget.database.update('categories', 
-    {'name': newName},
-    where: 'id = ?',
-    whereArgs: [id],
+    await widget.database.update(
+      'categories',
+      {'name': newName},
+      where: 'id = ?',
+      whereArgs: [id],
     );
     _refreshCategories();
   }
@@ -70,6 +71,26 @@ class _CategoriesPageState extends State<CategoriesPage> {
   Future<void> _deleteCategory(int id) async {
     // TODO (Step 5): ถ้ายังมีรายการที่ใช้หมวดนี้อยู่ -> ห้ามลบ (แสดง SnackBar บอกผู้ใช้)
     // ถ้าไม่มี -> ลบ แล้ว refresh
+    final result = await widget.database.rawQuery(
+      'SELECT COUNT(*) AS n FROM transactions WHERE category_id = ?',
+      [id],
+    );
+    final count = result.first['n'] as int;
+
+    if (count > 0) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Cannot be deleted; there are items using this category.')),
+      );
+      return;
+    }
+
+    await widget.database.delete(
+      'categories',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+    _refreshCategories();
   }
 
   // TODO (UI): ทำหน้าตาตาม mockup — แท็บ Expense/Income, list หมวดพร้อมไอคอน (iconFor) และสี (foregroundFor)
@@ -80,14 +101,21 @@ class _CategoriesPageState extends State<CategoriesPage> {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          TextField(controller: _nameController, decoration: const InputDecoration(labelText: 'New category name')),
+          TextField(
+            controller: _nameController,
+            decoration: const InputDecoration(labelText: 'New category name'),
+          ),
           FilledButton(onPressed: _insertCategory, child: const Text('Add')),
           const Divider(),
           for (final c in _categories)
             ListTile(
-              leading: Icon(iconFor(c['icon']), color: foregroundFor(c['color'])),
+              leading: Icon(
+                iconFor(c['icon']),
+                color: foregroundFor(c['color']),
+              ),
               title: Text('${c['name']}'),
-              onLongPress: () => _updateCategory(c['id'] as int, '${c['name']} (edited)'),
+              onLongPress: () =>
+                  _updateCategory(c['id'] as int, '${c['name']} (edited)'),
               trailing: IconButton(
                 icon: const Icon(Icons.delete_outline),
                 onPressed: () => _deleteCategory(c['id'] as int),
