@@ -34,15 +34,37 @@ class _CategoriesPageState extends State<CategoriesPage> {
 
   Future<void> _refreshCategories() async {
     // TODO (Step 3): อ่านหมวดของ _type แล้ว setState
+    final data = await widget.database.query(
+      'categories',
+      where: 'type = ?',
+      whereArgs: [_type],
+    );
+    setState(() {
+      _categories = data;
+    });
   }
 
   Future<void> _insertCategory() async {
     // TODO (Step 3): insert name (จาก _nameController), type (_type), icon ('others'), color (เลือกจาก categoryForeground.keys)
     // แล้ว refresh
+    await widget.database.insert('categories', {
+      'name': _nameController.text,
+      'type': _type,
+      'icon': 'others',
+      'color': 0xFFF1EDF0,
+    });
+    _nameController.clear();
+    _refreshCategories();
   }
 
   Future<void> _updateCategory(int id, String newName) async {
     // TODO (Step 3): แก้ชื่อหมวดตาม id แล้ว refresh
+    await widget.database.update('categories', 
+    {'name': newName},
+    where: 'id = ?',
+    whereArgs: [id],
+    );
+    _refreshCategories();
   }
 
   Future<void> _deleteCategory(int id) async {
