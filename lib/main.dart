@@ -28,7 +28,7 @@ Future<void> main() async {
 const String dbName = 'bloomie.db';
 const int dbVersion = 1;
 
-/// TODO 
+/// TODO
 Future<Database> openBloomieDatabase({String? path}) async {
   final dbPath = await getDatabasesPath();
   final dbFile = path ?? p.join(dbPath, 'bloomie.db');
@@ -36,11 +36,18 @@ Future<Database> openBloomieDatabase({String? path}) async {
   return await openDatabase(
     dbFile,
     version: 1,
+    onConfigure: (db) async {
+      await db.execute('PRAGMA foreign_keys = ON');
+    },
     onCreate: (db, version) async {
       await db.execute(createCategoriesTable);
       await db.execute(createTransactionsTable);
       await db.execute(createBudgetsTable);
       await db.execute(createSavingsGoalsTable);
+
+      for (final c in defaultCategories) {
+        await db.insert('categories', c);
+      }
     },
   );
 }
@@ -97,16 +104,46 @@ const List<String> allCreateStatements = [
 /// หมวดเริ่มต้น 12 หมวด (insert ใน onCreate) — key = ชื่อคอลัมน์
 const List<Map<String, Object>> defaultCategories = [
   {'name': 'Food', 'type': 'expense', 'icon': 'food', 'color': 0xFFFFE1D3},
-  {'name': 'Transportation', 'type': 'expense', 'icon': 'transport', 'color': 0xFFE9E3FA},
-  {'name': 'Shopping', 'type': 'expense', 'icon': 'shopping', 'color': 0xFFFCE0EA},
-  {'name': 'Education', 'type': 'expense', 'icon': 'education', 'color': 0xFFFFF1C2},
-  {'name': 'Entertainment', 'type': 'expense', 'icon': 'entertainment', 'color': 0xFFDCEEFF},
+  {
+    'name': 'Transportation',
+    'type': 'expense',
+    'icon': 'transport',
+    'color': 0xFFE9E3FA,
+  },
+  {
+    'name': 'Shopping',
+    'type': 'expense',
+    'icon': 'shopping',
+    'color': 0xFFFCE0EA,
+  },
+  {
+    'name': 'Education',
+    'type': 'expense',
+    'icon': 'education',
+    'color': 0xFFFFF1C2,
+  },
+  {
+    'name': 'Entertainment',
+    'type': 'expense',
+    'icon': 'entertainment',
+    'color': 0xFFDCEEFF,
+  },
   {'name': 'Health', 'type': 'expense', 'icon': 'health', 'color': 0xFFD8F3E7},
   {'name': 'Bills', 'type': 'expense', 'icon': 'bills', 'color': 0xFFEDEAE6},
   {'name': 'Others', 'type': 'expense', 'icon': 'others', 'color': 0xFFF1EDF0},
-  {'name': 'Allowance', 'type': 'income', 'icon': 'allowance', 'color': 0xFFD8F3E7},
+  {
+    'name': 'Allowance',
+    'type': 'income',
+    'icon': 'allowance',
+    'color': 0xFFD8F3E7,
+  },
   {'name': 'Salary', 'type': 'income', 'icon': 'salary', 'color': 0xFFDCEEFF},
-  {'name': 'Part-time', 'type': 'income', 'icon': 'parttime', 'color': 0xFFFFF1C2},
+  {
+    'name': 'Part-time',
+    'type': 'income',
+    'icon': 'parttime',
+    'color': 0xFFFFF1C2,
+  },
   {'name': 'Others', 'type': 'income', 'icon': 'others', 'color': 0xFFF1EDF0},
 ];
 
@@ -121,11 +158,15 @@ String dateKey(DateTime d) => DateFormat('yyyy-MM-dd').format(d);
 String monthKey(DateTime d) => DateFormat('yyyy-MM').format(d);
 
 /// 1234.5 -> '฿1,234.50'
-String formatMoney(num v) =>
-    NumberFormat.currency(locale: 'th_TH', symbol: '฿', decimalDigits: 2).format(v);
+String formatMoney(num v) => NumberFormat.currency(
+  locale: 'th_TH',
+  symbol: '฿',
+  decimalDigits: 2,
+).format(v);
 
 /// '2026-11-21' -> '21 Nov 2026'
-String formatDate(String date) => DateFormat('d MMM yyyy').format(DateTime.parse(date));
+String formatDate(String date) =>
+    DateFormat('d MMM yyyy').format(DateTime.parse(date));
 
 /// ตัวเลขจาก SQLite อาจเป็น int หรือ double -> แปลงเป็น double เสมอ (null = 0)
 double toDouble(Object? v) => (v as num?)?.toDouble() ?? 0;
@@ -184,22 +225,23 @@ const Map<int, Color> categoryForeground = {
   0xFFF1EDF0: Color(0xFF6B5A63),
 };
 
-Color foregroundFor(Object? color) => categoryForeground[color] ?? AppColors.text;
+Color foregroundFor(Object? color) =>
+    categoryForeground[color] ?? AppColors.text;
 
 ThemeData buildAppTheme() => ThemeData(
-      useMaterial3: true,
-      colorScheme: ColorScheme.fromSeed(
-        seedColor: AppColors.primary,
-        primary: AppColors.primary,
-        surface: AppColors.surface,
-      ),
-      scaffoldBackgroundColor: AppColors.background,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: AppColors.background,
-        foregroundColor: AppColors.text,
-        elevation: 0,
-      ),
-    );
+  useMaterial3: true,
+  colorScheme: ColorScheme.fromSeed(
+    seedColor: AppColors.primary,
+    primary: AppColors.primary,
+    surface: AppColors.surface,
+  ),
+  scaffoldBackgroundColor: AppColors.background,
+  appBarTheme: const AppBarTheme(
+    backgroundColor: AppColors.background,
+    foregroundColor: AppColors.text,
+    elevation: 0,
+  ),
+);
 
 // =============================================================================
 //  APP
@@ -260,24 +302,34 @@ class _StartPageState extends State<StartPage> {
           ? Center(
               child: Padding(
                 padding: const EdgeInsets.all(24),
-                child: Text(_error ?? 'Opening database...', textAlign: TextAlign.center),
+                child: Text(
+                  _error ?? 'Opening database...',
+                  textAlign: TextAlign.center,
+                ),
               ),
             )
           : ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                for (final (label, builder) in <(String, Widget Function(Database))>[
-                  ('Home / Dashboard', (d) => HomePage(database: d)),
-                  ('Add transaction', (d) => TransactionFormPage(database: d)),
-                  ('History', (d) => HistoryPage(database: d)),
-                  ('Statistics', (d) => StatsPage(database: d)),
-                  ('Savings goals', (d) => GoalsPage(database: d)),
-                  ('Budget', (d) => BudgetPage(database: d)),
-                  ('Categories', (d) => CategoriesPage(database: d)),
-                ])
+                for (final (label, builder)
+                    in <(String, Widget Function(Database))>[
+                      ('Home / Dashboard', (d) => HomePage(database: d)),
+                      (
+                        'Add transaction',
+                        (d) => TransactionFormPage(database: d),
+                      ),
+                      ('History', (d) => HistoryPage(database: d)),
+                      ('Statistics', (d) => StatsPage(database: d)),
+                      ('Savings goals', (d) => GoalsPage(database: d)),
+                      ('Budget', (d) => BudgetPage(database: d)),
+                      ('Categories', (d) => CategoriesPage(database: d)),
+                    ])
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
-                    child: FilledButton(onPressed: () => _open(builder), child: Text(label)),
+                    child: FilledButton(
+                      onPressed: () => _open(builder),
+                      child: Text(label),
+                    ),
                   ),
               ],
             ),
