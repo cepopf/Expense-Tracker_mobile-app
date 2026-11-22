@@ -24,6 +24,8 @@
 | 10 | เป้าออม | `goals_page.dart`, `goal_form_page.dart`, `add_money_page.dart` | ✅ |
 | 11 | UI จริงทุกหน้า (ใช้แค่ widget ในสไลด์) + แจ้งเตือนงบ | ทุกหน้า, `notifications.dart` | ✅ (2026-11-22) |
 
+> บทที่ 9–11 มาจาก commit `0400a65` (Pimarla, 2026-11-22) · ตรวจแล้ว: `flutter analyze` ไม่มี error, เทส 4 ข้อผ่าน, `flutter build web` ผ่าน · ทุกคนในกลุ่มควรอ่านโค้ดส่วนนี้ให้เข้าใจก่อน demo (ดูข้อสุดท้ายของ Phase 7)
+
 ---
 
 ## Phase 0 — Proposal (ส่ง 26 พ.ย. 2026)
@@ -161,6 +163,7 @@
 - [ ] Final report / slide / วิดีโอ demo (แล้วแต่อาจารย์กำหนด)
 - [ ] README: วิธีรัน, screenshot, สมาชิก
 - [ ] ซ้อม demo: เตรียมอธิบาย DB schema, การทำงานของ sqflite, การคำนวณงบ, notification (อ่าน `docs/adr/` ประกอบ)
+- [ ] ทุกคนอ่านโค้ดที่ตัวเองไม่ได้เขียนให้เข้าใจ: `budget_page`, `goals_page`, `goal_form_page`, `add_money_page`, `category_form_page`, `notifications.dart`, `widgets/transaction_tile.dart`
 - [ ] เตรียมตอบเรื่องที่ไม่อยู่ในสไลด์: `fl_chart`, `flutter_local_notifications`, `intl`, `showDatePicker`, SQL `SUM` / `GROUP BY` / `CASE WHEN` (ADR 0014, 0013, 0009)
 
 ---

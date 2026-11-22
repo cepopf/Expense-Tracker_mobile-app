@@ -91,3 +91,19 @@ setState(() { _transactions = data; });
 
 - `lib/main.dart` · `lib/pages/*.dart`
 - โค้ดอาจารย์ที่ใช้อ้างอิง: Quiz 4 Q1 (`main.dart`, `pages/course_*_page.dart`)
+
+## อัปเดต 2026-11-22: โครงสุดท้าย
+
+ยังเป็นแบบ Q1 (ส่ง `Database` ผ่าน constructor, ใช้ `Map`) แต่มีไฟล์เพิ่ม:
+
+```
+lib/
+├── main.dart              ← เปิด DB + SQL + format + categoryIcons + budgetColor() · StartPage เปิด DB เสร็จแล้วแสดง HomePage เลย (ไม่มีหน้าปุ่ม 7 ปุ่มแล้ว)
+├── notifications.dart     ← แจ้งเตือนงบ (ADR 0009)
+├── widgets/
+│   └── transaction_tile.dart  ← แถวรายการ ใช้ซ้ำใน Home กับ Transactions (StatelessWidget ธรรมดา)
+└── pages/                 ← 10 หน้า (เพิ่ม category_form_page, goal_form_page, add_money_page แทนกล่อง dialog — ADR 0014)
+```
+
+`widgets/` มีไฟล์เดียว เพราะแถวรายการหน้าตาเหมือนกันใน 2 หน้า เขียนครั้งเดียวแล้วใช้ซ้ำ
+
