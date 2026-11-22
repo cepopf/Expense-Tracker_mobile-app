@@ -6,8 +6,7 @@ plugins {
 
 android {
     namespace = "com.example.bloomie"
-    compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    compileSdk = 37 // Must be 37: flutter_local_notifications requires it (build fails otherwise)
 
     compileOptions {
         isCoreLibraryDesugaringEnabled = true

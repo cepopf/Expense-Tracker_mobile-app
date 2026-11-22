@@ -5,19 +5,16 @@ import 'package:intl/intl.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
-import 'pages/budget_page.dart';
-import 'pages/categories_page.dart';
-import 'pages/goals_page.dart';
-import 'pages/history_page.dart';
+import 'notifications.dart';
 import 'pages/home_page.dart';
-import 'pages/stats_page.dart';
-import 'pages/transaction_form_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (kIsWeb) {
     databaseFactory = databaseFactoryFfiWeb;
   }
+  // Set up local notifications once when the app starts (skipped on web)
+  await initNotifications();
   runApp(const BloomieApp());
 }
 
@@ -172,30 +169,20 @@ String formatDate(String date) =>
 double toDouble(Object? v) => (v as num?)?.toDouble() ?? 0;
 
 // =============================================================================
-//  THEME + สี/ไอคอนหมวด (ตรงกับ Style guide ใน mockup)
+//  ICONS + COLORS
 // =============================================================================
 
+/// Pastel colors used for cards and backgrounds
 class AppColors {
-  static const background = Color(0xFFFFF8FA);
-  static const surface = Color(0xFFFFFFFF);
-  static const primary = Color(0xFFE8709A);
-  static const balanceCard = Color(0xFFF7B6CC);
-  static const pinkText = Color(0xFFA8325E);
-  static const text = Color(0xFF3A2A33);
-  static const muted = Color(0xFF7A6670);
-  static const income = Color(0xFF1D7350);
-  static const expense = Color(0xFFB23A2E);
-  static const border = Color(0xFFF3E3EA);
-  static const progressBg = Color(0xFFF6EAF0);
-  static const mint = Color(0xFF7FCBA8);
-  static const butter = Color(0xFFF2CF63);
-  static const lavender = Color(0xFFB3A2EE);
-  static const peach = Color(0xFFF4A27E);
-  static const sky = Color(0xFF8EC3F0);
-  static const rose = Color(0xFFF29BBA);
+  static const primary = Color(0xFFE8709A); // bright pink (buttons)
+  static const background = Color(0xFFFFF8FA); // very light pink (page)
+  static const pink = Color(0xFFFCE0EA);
+  static const mint = Color(0xFFD8F3E7);
+  static const peach = Color(0xFFFFE1D3);
+  static const lavender = Color(0xFFE9E3FA);
+  static const butter = Color(0xFFFFF1C2);
 }
 
-/// คอลัมน์ icon ใน DB เก็บเป็น key เช่น 'food' -> แปลงเป็น IconData ด้วย map นี้
 /// (ห้ามเก็บ IconData.codePoint ลง DB เพราะ flutter build จะ error เรื่อง tree shaking)
 const Map<String, IconData> categoryIcons = {
   'food': Icons.restaurant_rounded,
@@ -213,35 +200,16 @@ const Map<String, IconData> categoryIcons = {
 
 IconData iconFor(Object? key) => categoryIcons[key] ?? Icons.more_horiz_rounded;
 
-/// สีพื้นหลังหมวด (คอลัมน์ color) -> สีไอคอนที่เข้มกว่า
-const Map<int, Color> categoryForeground = {
-  0xFFFFE1D3: Color(0xFFA6461B),
-  0xFFE9E3FA: Color(0xFF5B47A8),
-  0xFFFCE0EA: Color(0xFFA8325E),
-  0xFFFFF1C2: Color(0xFF8A5A00),
-  0xFFDCEEFF: Color(0xFF2A5F97),
-  0xFFD8F3E7: Color(0xFF1D7350),
-  0xFFEDEAE6: Color(0xFF5E554C),
-  0xFFF1EDF0: Color(0xFF6B5A63),
-};
-
-Color foregroundFor(Object? color) =>
-    categoryForeground[color] ?? AppColors.text;
-
-ThemeData buildAppTheme() => ThemeData(
-  useMaterial3: true,
-  colorScheme: ColorScheme.fromSeed(
-    seedColor: AppColors.primary,
-    primary: AppColors.primary,
-    surface: AppColors.surface,
-  ),
-  scaffoldBackgroundColor: AppColors.background,
-  appBarTheme: const AppBarTheme(
-    backgroundColor: AppColors.background,
-    foregroundColor: AppColors.text,
-    elevation: 0,
-  ),
-);
+/// Color of the "Used xx%" text: green (normal), orange (80%+), red (100%+)
+Color budgetColor(double percent) {
+  if (percent >= 100) {
+    return Colors.red;
+  }
+  if (percent >= 80) {
+    return Colors.orange;
+  }
+  return Colors.green;
+}
 
 // =============================================================================
 //  APP
@@ -255,14 +223,24 @@ class BloomieApp extends StatelessWidget {
     return MaterialApp(
       title: 'Bloomie',
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(),
+      theme: ThemeData(
+        colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
+        scaffoldBackgroundColor: AppColors.background,
+        // All ElevatedButtons: bright pink with white text
+        elevatedButtonTheme: ElevatedButtonThemeData(
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.primary,
+            foregroundColor: Colors.white,
+          ),
+        ),
+      ),
       home: const StartPage(),
     );
   }
 }
 
-/// หน้าแรกชั่วคราว (เหมือน HomePage ของ Quiz 4 Q1): เปิด DB แล้วมีปุ่มไปทุกหน้า
-/// พอทำหน้าจอจริงเสร็จ ค่อยเปลี่ยนเป็นหน้าที่มี BottomNavigationBar ตาม mockup
+/// First screen: opens the database once, then shows HomePage.
+/// The same Database object is passed to every page.
 class StartPage extends StatefulWidget {
   const StartPage({super.key});
 
@@ -283,56 +261,24 @@ class _StartPageState extends State<StartPage> {
   Future<void> _initDatabase() async {
     try {
       final db = await openBloomieDatabase();
-      setState(() => _db = db);
+      setState(() {
+        _db = db;
+      });
     } catch (e) {
-      setState(() => _error = e.toString());
+      setState(() {
+        _error = e.toString();
+      });
     }
-  }
-
-  void _open(Widget Function(Database db) builder) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => builder(_db!)));
   }
 
   @override
   Widget build(BuildContext context) {
-    final db = _db;
+    if (_db != null) {
+      return HomePage(database: _db!);
+    }
+    // Still opening the database (or it failed)
     return Scaffold(
-      appBar: AppBar(title: const Text('Bloomie')),
-      body: db == null
-          ? Center(
-              child: Padding(
-                padding: const EdgeInsets.all(24),
-                child: Text(
-                  _error ?? 'Opening database...',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            )
-          : ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                for (final (label, builder)
-                    in <(String, Widget Function(Database))>[
-                      ('Home / Dashboard', (d) => HomePage(database: d)),
-                      (
-                        'Add transaction',
-                        (d) => TransactionFormPage(database: d),
-                      ),
-                      ('History', (d) => HistoryPage(database: d)),
-                      ('Statistics', (d) => StatsPage(database: d)),
-                      ('Savings goals', (d) => GoalsPage(database: d)),
-                      ('Budget', (d) => BudgetPage(database: d)),
-                      ('Categories', (d) => CategoriesPage(database: d)),
-                    ])
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: FilledButton(
-                      onPressed: () => _open(builder),
-                      child: Text(label),
-                    ),
-                  ),
-              ],
-            ),
+      body: Center(child: Text(_error ?? 'Opening database...')),
     );
   }
 }

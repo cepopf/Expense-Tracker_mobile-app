@@ -1,14 +1,11 @@
-// ลบบรรทัดนี้ได้หลังเขียน TODO เสร็จ (ตอนนี้ตัวแปรยังไม่ถูก setState เลยมี warning)
-// ignore_for_file: prefer_final_fields, unused_field
-
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../main.dart';
+import '../widgets/transaction_tile.dart';
 import 'transaction_form_page.dart';
 
-import '../main.dart';
-
-/// F4 Transaction history (ค้นหา + กรอง) — mockup: artboard "3 · Transaction History"
+/// F4 Transaction history (search + filter)
 class HistoryPage extends StatefulWidget {
   final Database database;
   const HistoryPage({super.key, required this.database});
@@ -19,8 +16,8 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   final _searchController = TextEditingController();
-  String? _filterType; // null = ทั้งหมด, 'income', 'expense'
-  String? _filterMonth = monthKey(DateTime.now()); // null = ทุกเดือน
+  String? _filterType; // null = all, 'income', 'expense'
+  String? _filterMonth = monthKey(DateTime.now()); // null = all months
   List<Map<String, dynamic>> _transactions = [];
 
   @override
@@ -36,12 +33,8 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _refreshTransactions() async {
-    // TODO (Step 4–5):
-    // - JOIN categories ให้ได้ category_name / category_icon / category_color
-    // - กรองด้วย keyword (_searchController.text ค้นใน note หรือชื่อหมวด), _filterType, _filterMonth
-    //   (filter ไหนเป็น null/ว่าง = ไม่กรอง)
-    // - เรียงวันที่ใหม่ -> เก่า
-    // แล้ว setState(() => _transactions = rows)
+    // JOIN categories to get the category name / icon / color.
+    // "WHERE 1 = 1" lets us add every filter with " AND ..."
     String sql = '''
     SELECT transactions.*,
            categories.name AS category_name,
@@ -54,7 +47,7 @@ class _HistoryPageState extends State<HistoryPage> {
     List<Object?> args = [];
 
     final keyword = _searchController.text;
-    if (keyword.isNotEmpty) {
+    if (keyword != '') {
       sql += ' AND (transactions.note LIKE ? OR categories.name LIKE ?)';
       args.add('%$keyword%');
       args.add('%$keyword%');
@@ -79,67 +72,97 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _deleteTransaction(int id) async {
-    // TODO (Step 5): ลบตาม id แล้วเรียก _refreshTransactions()
     await widget.database.delete(
       'transactions',
       where: 'id = ?',
       whereArgs: [id],
     );
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(const SnackBar(content: Text('Deleted')));
     _refreshTransactions();
   }
 
-  // TODO (UI): ทำหน้าตาตาม mockup (ช่องค้นหา, chip กรอง, จัดกลุ่มตามวัน, ปัดซ้ายเพื่อลบด้วย Dismissible)
-  // แตะรายการ -> เปิด TransactionFormPage(database: widget.database, transaction: row) แล้ว refresh
+  /// Open the add/edit page, then reload when we come back
+  Future<void> _openForm(Map<String, dynamic>? transaction) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => TransactionFormPage(
+          database: widget.database,
+          transaction: transaction,
+        ),
+      ),
+    );
+    _refreshTransactions();
+  }
+
+  void _setType(String? type) {
+    setState(() {
+      _filterType = type;
+    });
+    _refreshTransactions();
+  }
+
+  /// Button label with a check mark when that filter is selected
+  String _label(String text, String? type) {
+    if (_filterType == type) {
+      return '✓ $text';
+    }
+    return text;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('History')),
+      appBar: AppBar(title: const Text('Transactions')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openForm(null),
+        child: const Icon(Icons.add),
+      ),
       body: Column(
         children: [
-          TextField(
-            controller: _searchController,
-            decoration: const InputDecoration(labelText: 'Search'),
-            onChanged: (_) => _refreshTransactions(),
+          Padding(
+            padding: const EdgeInsets.all(8),
+            child: TextField(
+              controller: _searchController,
+              decoration: const InputDecoration(
+                labelText: 'Search note or category',
+                prefixIcon: Icon(Icons.search),
+              ),
+              onChanged: (value) => _refreshTransactions(),
+            ),
           ),
-          Wrap(
-            spacing: 8,
+          Row(
             children: [
-              ChoiceChip(
-                label: const Text('All'),
-                selected: _filterType == null,
-                onSelected: (_) {
-                  setState(() {
-                    _filterType = null;
-                  });
-                  _refreshTransactions();
-                },
+              Expanded(
+                child: TextButton(
+                  onPressed: () => _setType(null),
+                  child: Text(_label('All', null)),
+                ),
               ),
-              ChoiceChip(
-                label: const Text('Expense'),
-                selected: _filterType == 'expense',
-                onSelected: (_) {
-                  setState(() {
-                    _filterType = 'expense';
-                  });
-                  _refreshTransactions();
-                },
+              Expanded(
+                child: TextButton(
+                  onPressed: () => _setType('expense'),
+                  child: Text(_label('Expense', 'expense')),
+                ),
               ),
-              ChoiceChip(
-                label: const Text('Income'),
-                selected: _filterType == 'income',
-                onSelected: (_) {
-                  setState(() {
-                    _filterType = 'income';
-                  });
-                  _refreshTransactions();
-                },
+              Expanded(
+                child: TextButton(
+                  onPressed: () => _setType('income'),
+                  child: Text(_label('Income', 'income')),
+                ),
               ),
-              FilterChip(
-                label: const Text('This month only'),
-                selected: _filterMonth != null,
-                onSelected: (on) {
+            ],
+          ),
+          Row(
+            children: [
+              Checkbox(
+                value: _filterMonth != null,
+                onChanged: (value) {
                   setState(() {
-                    if (on) {
+                    if (value == true) {
                       _filterMonth = monthKey(DateTime.now());
                     } else {
                       _filterMonth = null;
@@ -148,34 +171,22 @@ class _HistoryPageState extends State<HistoryPage> {
                   _refreshTransactions();
                 },
               ),
+              const Text('This month only'),
             ],
           ),
           Expanded(
-            child: ListView(
-              children: [
-                for (final t in _transactions)
-                  ListTile(
-                    title: Text('${t['note'] ?? t['category_name']}'),
-                    subtitle: Text('$t'),
-                    onTap: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => TransactionFormPage(
-                            database: widget.database,
-                            transaction: t,
-                          ),
+            child: _transactions.isEmpty
+                ? const Center(child: Text('No transactions'))
+                : ListView(
+                    children: [
+                      for (final t in _transactions)
+                        TransactionTile(
+                          transaction: t,
+                          onTap: () => _openForm(t),
+                          onDelete: () => _deleteTransaction(t['id'] as int),
                         ),
-                      );
-                      _refreshTransactions();
-                    },
-                    trailing: IconButton(
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _deleteTransaction(t['id'] as int),
-                    ),
+                    ],
                   ),
-              ],
-            ),
           ),
         ],
       ),

@@ -1,15 +1,13 @@
-// ลบบรรทัดนี้ได้หลังเขียน TODO เสร็จ (ตอนนี้ตัวแปรยังไม่ถูก setState เลยมี warning)
-// ignore_for_file: prefer_final_fields, unused_field
-
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../main.dart';
+import '../notifications.dart';
 
-/// F1 Add / Edit transaction — mockup: artboard "2 · Add / Edit Transaction"
+/// F1 Add / Edit transaction
 ///
-/// เปิดแบบเพิ่มใหม่:  TransactionFormPage(database: db)
-/// เปิดแบบแก้ไข:     TransactionFormPage(database: db, transaction: row)   ← row = Map จากหน้า History
+/// Add new:  TransactionFormPage(database: db)
+/// Edit:     TransactionFormPage(database: db, transaction: row)
 class TransactionFormPage extends StatefulWidget {
   final Database database;
   final Map<String, dynamic>? transaction;
@@ -38,6 +36,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     super.initState();
     final t = widget.transaction;
     if (t != null) {
+      // Edit mode: fill the form with the old values
       _type = t['type'] as String;
       _amountController.text = '${t['amount']}';
       _noteController.text = (t['note'] as String?) ?? '';
@@ -54,30 +53,61 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     super.dispose();
   }
 
+  /// Read only the categories of the selected type (income or expense)
   Future<void> _loadCategories() async {
-    // TODO (Step 3): อ่านหมวดเฉพาะ type ที่เลือกอยู่ (_type) เก็บใน _categories แล้ว setState
-    // เรียกใหม่ทุกครั้งที่ผู้ใช้สลับ Income/Expense
     final data = await widget.database.query(
       'categories',
       where: 'type = ?',
       whereArgs: [_type],
+      orderBy: 'id',
     );
     setState(() {
       _categories = data;
     });
   }
 
+  /// Switch Expense <-> Income, then load that type's categories
+  void _changeType(String newType) {
+    setState(() {
+      _type = newType;
+      _categoryId = null; // the old category belongs to the other type
+    });
+    _loadCategories();
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _date,
+      firstDate: DateTime(2020),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null) {
+      setState(() {
+        _date = picked;
+      });
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
+  }
+
   Future<void> _saveTransaction() async {
-    // TODO (Step 4–5):
-    // 1. อ่านค่าจาก controller (amount ต้องเป็นตัวเลข > 0, ต้องเลือกหมวดแล้ว)
-    // 2. สร้าง Map: type, amount, category_id, note, date (ใช้ dateKey(_date))
-    // 3. _isEdit ? update ตาม id เดิม : insert ใหม่
-    // 4. Navigator.pop(context) กลับหน้าเดิม
+    // 1. Validate (wrong input -> show a SnackBar and stop)
     final amount = double.tryParse(_amountController.text);
-    if (amount == null || _categoryId == null) {
+    if (amount == null || amount <= 0) {
+      _showMessage('Please enter an amount greater than 0');
+      return;
+    }
+    if (_categoryId == null) {
+      _showMessage('Please choose a category');
       return;
     }
 
+    // 2. Data to save (keys = column names)
     final data = {
       'type': _type,
       'amount': amount,
@@ -86,6 +116,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       'date': dateKey(_date),
     };
 
+    // 3. Edit -> update the old row, Add -> insert a new row
     if (_isEdit) {
       await widget.database.update(
         'transactions',
@@ -96,61 +127,110 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     } else {
       await widget.database.insert('transactions', data);
     }
+
+    // 4. Spending changed -> check the budget (notify at 80% / 100%)
+    await checkBudgetAndNotify(widget.database);
+
     if (!mounted) return;
+    _showMessage('Saved');
     Navigator.pop(context);
   }
 
   Future<void> _deleteTransaction() async {
-    // TODO (Step 5): ลบตาม widget.transaction!['id'] แล้ว Navigator.pop(context)
-    await widget.database.delete('transactions',
-    where: 'id = ?',
-    whereArgs: [widget.transaction!['id']],
+    await widget.database.delete(
+      'transactions',
+      where: 'id = ?',
+      whereArgs: [widget.transaction!['id']],
     );
     if (!mounted) return;
+    _showMessage('Deleted');
     Navigator.pop(context);
   }
 
-  // TODO (UI): ทำหน้าตาตาม mockup (ปุ่มสลับ Expense/Income, ช่องเงิน, grid หมวด, วันที่, โน้ต, ปุ่ม Save)
   @override
   Widget build(BuildContext context) {
+    String title = 'Add transaction';
+    if (_isEdit) {
+      title = 'Edit transaction';
+    }
+
+    // Show a check mark on the selected type
+    String expenseLabel = 'Expense';
+    String incomeLabel = 'Income';
+    if (_type == 'expense') {
+      expenseLabel = '✓ Expense';
+    } else {
+      incomeLabel = '✓ Income';
+    }
+
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEdit ? 'Edit transaction' : 'Add transaction'),
+        title: Text(title),
         actions: [
           if (_isEdit)
             IconButton(
+              icon: const Icon(Icons.delete),
               onPressed: _deleteTransaction,
-              icon: const Icon(Icons.delete_outline),
             ),
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Text(
-            'type: $_type  ·  date: ${dateKey(_date)}  ·  category_id: $_categoryId',
+          // Expense / Income
+          Row(
+            children: [
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => _changeType('expense'),
+                  child: Text(expenseLabel),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => _changeType('income'),
+                  child: Text(incomeLabel),
+                ),
+              ),
+            ],
           ),
           TextField(
             controller: _amountController,
-            decoration: const InputDecoration(labelText: 'Amount'),
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(labelText: 'Amount (฿)'),
           ),
           TextField(
             controller: _noteController,
-            decoration: const InputDecoration(labelText: 'Note'),
+            decoration: const InputDecoration(labelText: 'Note (optional)'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.calendar_month),
+            title: Text('Date: ${formatDate(dateKey(_date))}'),
+            trailing: const Icon(Icons.edit),
+            onTap: _pickDate,
           ),
           const SizedBox(height: 8),
+          const Text(
+            'Category',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           for (final c in _categories)
             ListTile(
+              leading: Icon(iconFor(c['icon'])),
               title: Text('${c['name']}'),
               selected: c['id'] == _categoryId,
+              trailing: c['id'] == _categoryId
+                  ? const Icon(Icons.check)
+                  : null,
               onTap: () {
                 setState(() {
-                  _categoryId = c['id'];
+                  _categoryId = c['id'] as int;
                 });
               },
             ),
           const SizedBox(height: 16),
-          FilledButton(onPressed: _saveTransaction, child: const Text('Save')),
+          ElevatedButton(onPressed: _saveTransaction, child: const Text('Save')),
         ],
       ),
     );

@@ -1,12 +1,10 @@
-// ลบบรรทัดนี้ได้หลังเขียน TODO เสร็จ (ตอนนี้ตัวแปรยังไม่ถูก setState เลยมี warning)
-// ignore_for_file: prefer_final_fields, unused_field
-
 import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../main.dart';
+import 'category_form_page.dart';
 
-/// F2 Category management — mockup: artboard "7 · Categories"
+/// F2 Category management (opened from the Home page)
 class CategoriesPage extends StatefulWidget {
   final Database database;
   const CategoriesPage({super.key, required this.database});
@@ -16,8 +14,7 @@ class CategoriesPage extends StatefulWidget {
 }
 
 class _CategoriesPageState extends State<CategoriesPage> {
-  final _nameController = TextEditingController();
-  String _type = 'expense'; // แท็บที่เลือกอยู่
+  String _type = 'expense'; // which type is shown
   List<Map<String, dynamic>> _categories = [];
 
   @override
@@ -26,51 +23,27 @@ class _CategoriesPageState extends State<CategoriesPage> {
     _refreshCategories();
   }
 
-  @override
-  void dispose() {
-    _nameController.dispose();
-    super.dispose();
-  }
-
   Future<void> _refreshCategories() async {
-    // TODO (Step 3): อ่านหมวดของ _type แล้ว setState
     final data = await widget.database.query(
       'categories',
       where: 'type = ?',
       whereArgs: [_type],
+      orderBy: 'id',
     );
     setState(() {
       _categories = data;
     });
   }
 
-  Future<void> _insertCategory() async {
-    // TODO (Step 3): insert name (จาก _nameController), type (_type), icon ('others'), color (เลือกจาก categoryForeground.keys)
-    // แล้ว refresh
-    await widget.database.insert('categories', {
-      'name': _nameController.text,
-      'type': _type,
-      'icon': 'others',
-      'color': 0xFFF1EDF0,
+  void _changeType(String newType) {
+    setState(() {
+      _type = newType;
     });
-    _nameController.clear();
-    _refreshCategories();
-  }
-
-  Future<void> _updateCategory(int id, String newName) async {
-    // TODO (Step 3): แก้ชื่อหมวดตาม id แล้ว refresh
-    await widget.database.update(
-      'categories',
-      {'name': newName},
-      where: 'id = ?',
-      whereArgs: [id],
-    );
     _refreshCategories();
   }
 
   Future<void> _deleteCategory(int id) async {
-    // TODO (Step 5): ถ้ายังมีรายการที่ใช้หมวดนี้อยู่ -> ห้ามลบ (แสดง SnackBar บอกผู้ใช้)
-    // ถ้าไม่มี -> ลบ แล้ว refresh
+    // A category that is still used by transactions cannot be deleted
     final result = await widget.database.rawQuery(
       'SELECT COUNT(*) AS n FROM transactions WHERE category_id = ?',
       [id],
@@ -80,7 +53,9 @@ class _CategoriesPageState extends State<CategoriesPage> {
     if (count > 0) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Cannot be deleted; there are items using this category.')),
+        SnackBar(
+          content: Text('Cannot delete: $count transaction(s) use this category'),
+        ),
       );
       return;
     }
@@ -93,34 +68,71 @@ class _CategoriesPageState extends State<CategoriesPage> {
     _refreshCategories();
   }
 
-  // TODO (UI): ทำหน้าตาตาม mockup — แท็บ Expense/Income, list หมวดพร้อมไอคอน (iconFor) และสี (foregroundFor)
+  /// Open the add/edit page (category == null = add new)
+  Future<void> _openForm(Map<String, dynamic>? category) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CategoryFormPage(
+          database: widget.database,
+          type: _type,
+          category: category,
+        ),
+      ),
+    );
+    _refreshCategories();
+  }
+
   @override
   Widget build(BuildContext context) {
+    String expenseLabel = 'Expense';
+    String incomeLabel = 'Income';
+    if (_type == 'expense') {
+      expenseLabel = '✓ Expense';
+    } else {
+      incomeLabel = '✓ Income';
+    }
+
     return Scaffold(
-      appBar: AppBar(title: Text('Categories · $_type')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
+      appBar: AppBar(title: const Text('Categories')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openForm(null),
+        child: const Icon(Icons.add),
+      ),
+      body: Column(
         children: [
-          TextField(
-            controller: _nameController,
-            decoration: const InputDecoration(labelText: 'New category name'),
+          Row(
+            children: [
+              Expanded(
+                child: TextButton(
+                  onPressed: () => _changeType('expense'),
+                  child: Text(expenseLabel),
+                ),
+              ),
+              Expanded(
+                child: TextButton(
+                  onPressed: () => _changeType('income'),
+                  child: Text(incomeLabel),
+                ),
+              ),
+            ],
           ),
-          FilledButton(onPressed: _insertCategory, child: const Text('Add')),
-          const Divider(),
-          for (final c in _categories)
-            ListTile(
-              leading: Icon(
-                iconFor(c['icon']),
-                color: foregroundFor(c['color']),
-              ),
-              title: Text('${c['name']}'),
-              onLongPress: () =>
-                  _updateCategory(c['id'] as int, '${c['name']} (edited)'),
-              trailing: IconButton(
-                icon: const Icon(Icons.delete_outline),
-                onPressed: () => _deleteCategory(c['id'] as int),
-              ),
+          Expanded(
+            child: ListView(
+              children: [
+                for (final c in _categories)
+                  ListTile(
+                    leading: Icon(iconFor(c['icon'])),
+                    title: Text('${c['name']}'),
+                    onTap: () => _openForm(c),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.delete),
+                      onPressed: () => _deleteCategory(c['id'] as int),
+                    ),
+                  ),
+              ],
             ),
+          ),
         ],
       ),
     );

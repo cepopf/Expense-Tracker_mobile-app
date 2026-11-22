@@ -27,7 +27,7 @@
 
 ### ทำอะไร
 **Bloomie** เป็นแอปมือถือสำหรับนักศึกษา ใช้จดรายรับรายจ่าย ตั้งงบรายเดือน ดูกราฟสรุป และตั้งเป้าเก็บเงิน
-หน้าตาเป็นโทน pastel น่ารัก (สโลแกน: *Make Your Money Bloom*)
+หน้าตาเป็นโทน pastel น่ารัก ใช้แค่ widget ที่เรียนในวิชา แต่งด้วยสีอย่างเดียว (สโลแกน: *Make Your Money Bloom*)
 
 ### ทำไมต้องทำ
 - เป็นงานโปรเจ็ควิชา **ITCS259 Mobile Application Development** (ม.มหิดล คณะ ICT)
@@ -70,12 +70,13 @@ setState(...) → หน้าจอวาดใหม่
 | [0005](0005-map-instead-of-models.md) | ใช้ `Map` ตรงๆ ไม่สร้าง model class | Accepted |
 | [0006](0006-no-backend-server.md) | ไม่มี backend server / ไม่มี `.env` | Accepted |
 | [0007](0007-simple-code-and-learning-workflow.md) | เขียนโค้ดแบบง่ายตามอาจารย์ + เรียนทีละบท | Accepted |
-| [0008](0008-ui-design.md) | ดีไซน์ UI โทน pastel + การนำทาง | Accepted |
-| [0009](0009-basic-budget-notifications.md) | แจ้งเตือนงบแบบ basic | Proposed |
+| [0008](0008-ui-design.md) | ดีไซน์ UI โทน pastel + การนำทาง (แผนแรก) | Superseded โดย 0014 |
+| [0009](0009-basic-budget-notifications.md) | แจ้งเตือนงบแบบ basic | Accepted |
 | [0010](0010-category-delete-rule.md) | ห้ามลบหมวดที่มีรายการใช้อยู่ | Accepted |
 | [0011](0011-git-workflow.md) | วิธีใช้ git / GitHub ในโปรเจ็คนี้ | Accepted |
 | [0012](0012-search-and-filter.md) | ค้นหา/กรองด้วย SQL ที่ต่อเงื่อนไขตามที่เลือก | Accepted |
 | [0013](0013-summary-queries-in-sql.md) | คำนวณยอดสรุปด้วย SQL (SUM / CASE WHEN / GROUP BY) | Accepted |
+| [0014](0014-lecture-widgets-only.md) | UI ใช้แค่ widget ที่อยู่ในสไลด์ (Lec 01–13) + โทน pastel ด้วยสี | Accepted |
 
 ## ประวัติการเปลี่ยนแปลงสำคัญ (Timeline)
 
@@ -92,3 +93,7 @@ setState(...) → หน้าจอวาดใหม่
 | 2026-11-21 | บทที่ 8: ล็อก port แล้วข้อมูลก็ยังหาย เพราะ `-d chrome` ใช้ profile ชั่วคราว → เปลี่ยนเป็น `-d web-server` + เปิดใน Chrome ปกติ ทดสอบแล้วข้อมูลไม่หาย (ADR 0003) |
 | 2026-11-21 | บทที่ 8: หน้า Stats — รายจ่ายแยกหมวด + 6 เดือนย้อนหลัง + ปุ่มเปลี่ยนเดือน (ADR 0013) |
 | 2026-11-21 | บทที่ 7: สรุปยอดหน้า Home — ยอดคงเหลือ, รายรับ/รายจ่ายเดือนนี้, งบ, 5 รายการล่าสุด (ADR 0013) |
+| 2026-11-21 | รันบน Android emulator ได้ หลังตั้ง `compileSdk = 37` (flutter_local_notifications ต้องการ) |
+| 2026-11-22 | บทที่ 9–10 + แจ้งเตือน + UI จริงทุกหน้า (ผู้ช่วย AI เขียน, เจ้าของงานวางทีละไฟล์ · ADR 0007 อัปเดต, ADR 0009 Accepted) |
+| 2026-11-22 | เทียบกับสไลด์แล้วใช้ของที่ไม่ได้เรียนเยอะ → เขียน UI ใหม่ให้ใช้แค่ widget ในสไลด์ ไม่มีเมนูล่าง/dialog (ADR 0014 แทน 0008) · ตัดกล่องขอสิทธิ์แจ้งเตือน |
+| 2026-11-22 | แต่งโทน pastel กลับมาด้วยการใส่สีอย่างเดียว: พื้นหลังชมพูอ่อน, การ์ดสีพาสเทล (`AppColors`), ปุ่มชมพูสด (`elevatedButtonTheme`) |
