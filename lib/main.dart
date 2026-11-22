@@ -6,7 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import 'package:sqflite_common_ffi_web/sqflite_ffi_web.dart';
 
 import 'notifications.dart';
-import 'pages/home_page.dart';
+import 'pages/main_page.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -25,7 +25,7 @@ Future<void> main() async {
 const String dbName = 'bloomie.db';
 const int dbVersion = 1;
 
-/// TODO
+/// เปิด DB (สร้างตาราง + หมวดเริ่มต้นตอนเปิดครั้งแรก)
 Future<Database> openBloomieDatabase({String? path}) async {
   final dbPath = await getDatabasesPath();
   final dbFile = path ?? p.join(dbPath, 'bloomie.db');
@@ -169,20 +169,49 @@ String formatDate(String date) =>
 double toDouble(Object? v) => (v as num?)?.toDouble() ?? 0;
 
 // =============================================================================
-//  ICONS + COLORS
+//  สี + ไอคอน (ตรงกับ Style guide ใน mockup)
 // =============================================================================
 
-/// Pastel colors used for cards and backgrounds
 class AppColors {
-  static const primary = Color(0xFFE8709A); // bright pink (buttons)
-  static const background = Color(0xFFFFF8FA); // very light pink (page)
+  static const background = Color(0xFFFFF8FA); // พื้นหลังทุกหน้า (ชมพูอ่อนมาก)
+  static const white = Color(0xFFFFFFFF); // การ์ด
+  static const primary = Color(0xFFE8709A); // ปุ่มหลัก, ปุ่ม +
+  static const balanceCard = Color(0xFFF7B6CC); // การ์ดยอดเงินหน้า Home
+  static const pinkText = Color(0xFFA8325E); // ตัวหนังสือสีชมพูเข้ม
+  static const text = Color(0xFF3A2A33); // ตัวหนังสือหลัก
+  static const muted = Color(0xFF7A6670); // ตัวหนังสือรอง
+  static const income = Color(0xFF1D7350); // รายรับ (เขียว)
+  static const expense = Color(0xFFB23A2E); // รายจ่าย (แดง)
+  static const border = Color(0xFFF3E3EA); // เส้นขอบการ์ด
+  static const progressBg = Color(0xFFF6EAF0); // พื้นหลังแถบ progress
+
+  // สีพาสเทล (พื้นหลังการ์ด / กล่อง)
   static const pink = Color(0xFFFCE0EA);
   static const mint = Color(0xFFD8F3E7);
   static const peach = Color(0xFFFFE1D3);
   static const lavender = Color(0xFFE9E3FA);
   static const butter = Color(0xFFFFF1C2);
+
+  // สีเข้มขึ้นมาหน่อย (แถบ progress / กราฟ)
+  static const mintBar = Color(0xFF7FCBA8);
+  static const butterBar = Color(0xFFF2CF63);
+  static const lavenderBar = Color(0xFFB3A2EE);
+  static const peachBar = Color(0xFFF4A27E);
+  static const skyBar = Color(0xFF8EC3F0);
+  static const roseBar = Color(0xFFF29BBA);
 }
 
+/// สีของกราฟวงกลม (ใช้วนตามลำดับหมวด)
+const List<Color> chartColors = [
+  AppColors.peachBar,
+  AppColors.lavenderBar,
+  AppColors.roseBar,
+  AppColors.butterBar,
+  AppColors.skyBar,
+  AppColors.mintBar,
+];
+
+/// คอลัมน์ icon ใน DB เก็บเป็น key เช่น 'food' -> แปลงเป็นไอคอนด้วย map นี้
 /// (ห้ามเก็บ IconData.codePoint ลง DB เพราะ flutter build จะ error เรื่อง tree shaking)
 const Map<String, IconData> categoryIcons = {
   'food': Icons.restaurant_rounded,
@@ -200,15 +229,77 @@ const Map<String, IconData> categoryIcons = {
 
 IconData iconFor(Object? key) => categoryIcons[key] ?? Icons.more_horiz_rounded;
 
-/// Color of the "Used xx%" text: green (normal), orange (80%+), red (100%+)
+/// สีพื้นหลังหมวด (คอลัมน์ color ใน DB) -> สีไอคอนที่เข้มกว่า (อ่านง่าย)
+const Map<int, Color> categoryForeground = {
+  0xFFFFE1D3: Color(0xFFA6461B),
+  0xFFE9E3FA: Color(0xFF5B47A8),
+  0xFFFCE0EA: Color(0xFFA8325E),
+  0xFFFFF1C2: Color(0xFF8A5A00),
+  0xFFDCEEFF: Color(0xFF2A5F97),
+  0xFFD8F3E7: Color(0xFF1D7350),
+  0xFFEDEAE6: Color(0xFF5E554C),
+  0xFFF1EDF0: Color(0xFF6B5A63),
+};
+
+/// สีพื้นหลังของหมวด (ไม่มีค่า = เทา)
+Color backgroundFor(Object? color) {
+  if (color == null) {
+    return const Color(0xFFF1EDF0);
+  }
+  return Color(color as int);
+}
+
+/// สีไอคอนของหมวด
+Color foregroundFor(Object? color) {
+  final c = categoryForeground[color];
+  if (c == null) {
+    return AppColors.text;
+  }
+  return c;
+}
+
+/// กล่องไอคอนหมวด (สี่เหลี่ยมมุมมน สีพาสเทล + ไอคอนสีเข้ม) ใช้หลายหน้า
+Widget categoryIconBox(Object? icon, Object? color, double size) {
+  return Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      color: backgroundFor(color),
+      borderRadius: BorderRadius.circular(size / 3),
+    ),
+    child: Icon(iconFor(icon), color: foregroundFor(color), size: size / 2),
+  );
+}
+
+/// สีของ "ใช้ไป xx%": เขียว (ปกติ), ส้ม (80%+), แดง (100%+)
 Color budgetColor(double percent) {
   if (percent >= 100) {
-    return Colors.red;
+    return AppColors.expense;
   }
   if (percent >= 80) {
-    return Colors.orange;
+    return const Color(0xFF8A5A00);
   }
-  return Colors.green;
+  return AppColors.income;
+}
+
+/// สีของแถบ progress งบ: เขียว (ปกติ), เหลือง (80%+), แดง (100%+)
+Color budgetBarColor(double percent) {
+  if (percent >= 100) {
+    return const Color(0xFFE57373);
+  }
+  if (percent >= 80) {
+    return AppColors.butterBar;
+  }
+  return AppColors.mintBar;
+}
+
+/// กล่องสีขาวมุมมน มีเส้นขอบ (การ์ดหลักของทุกหน้า)
+BoxDecoration whiteCard() {
+  return BoxDecoration(
+    color: AppColors.white,
+    borderRadius: BorderRadius.circular(20),
+    border: Border.all(color: AppColors.border),
+  );
 }
 
 // =============================================================================
@@ -224,14 +315,55 @@ class BloomieApp extends StatelessWidget {
       title: 'Bloomie',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.pink),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: AppColors.primary,
+          primary: AppColors.primary,
+        ),
         scaffoldBackgroundColor: AppColors.background,
-        // All ElevatedButtons: bright pink with white text
+        // แถบบนทุกหน้า: สีเดียวกับพื้นหลัง ตัวหนังสือเข้ม
+        appBarTheme: const AppBarTheme(
+          backgroundColor: AppColors.background,
+          foregroundColor: AppColors.text,
+          elevation: 0,
+          titleTextStyle: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+            color: AppColors.text,
+          ),
+        ),
+        // ช่องกรอกทุกช่อง: พื้นขาว มุมมน มีเส้นขอบ
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: AppColors.white,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(14),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+        ),
+        // ปุ่ม ElevatedButton ทุกปุ่ม: ชมพูสด ตัวหนังสือขาว มุมมน สูง 54
         elevatedButtonTheme: ElevatedButtonThemeData(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
             foregroundColor: Colors.white,
+            minimumSize: const Size(0, 54),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+            textStyle: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.bold,
+            ),
           ),
+        ),
+        // ปุ่ม + ลอย: ชมพูสด วงกลม
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: AppColors.primary,
+          foregroundColor: Colors.white,
+          shape: CircleBorder(),
         ),
       ),
       home: const StartPage(),
@@ -239,8 +371,8 @@ class BloomieApp extends StatelessWidget {
   }
 }
 
-/// First screen: opens the database once, then shows HomePage.
-/// The same Database object is passed to every page.
+/// หน้าแรกสุด: เปิด DB ครั้งเดียว เสร็จแล้วไปหน้า MainPage (ที่มีเมนูล่าง)
+/// แล้วส่ง Database ตัวเดียวกันให้ทุกหน้า (เหมือน Quiz 4 Q1)
 class StartPage extends StatefulWidget {
   const StartPage({super.key});
 
@@ -274,9 +406,9 @@ class _StartPageState extends State<StartPage> {
   @override
   Widget build(BuildContext context) {
     if (_db != null) {
-      return HomePage(database: _db!);
+      return MainPage(database: _db!);
     }
-    // Still opening the database (or it failed)
+    // ยังเปิด DB ไม่เสร็จ (หรือเปิดไม่ได้)
     return Scaffold(
       body: Center(child: Text(_error ?? 'Opening database...')),
     );

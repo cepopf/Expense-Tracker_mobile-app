@@ -35,7 +35,7 @@ proposal สัญญาไว้ว่า "Sends notifications when spending re
 - ✅ Android: `compileSdk = 37` ใน `android/app/build.gradle.kts` (plugin รุ่น 23 ต้องการ ไม่งั้น build ไม่ผ่าน: `checkDebugAarMetadata`) + `android.suppressUnsupportedCompileSdk=37` ใน `android/gradle.properties`
 - ✅ init plugin ใน `main()` → `await initNotifications();`
 - ✅ บันทึกงบใหม่ → ตั้ง `notified_level = 0` เพื่อให้เตือนใหม่ได้
-- ⚠️ permission: Android 13+ ต้องให้ผู้ใช้กด Allow ก่อน ตอนแรกมีกล่องถาม (`requestNotificationPermission()`) แต่**ตัดออกแล้ว** (กลุ่มไม่อยากให้เด้ง) → ก่อน demo ต้องเปิดเอง: Settings → Apps → bloomie → Notifications หรือถ้าเคยกด Allow ไว้แล้ว Android จะจำไว้
+- ⚠️ permission: Android 13+ ต้องให้ผู้ใช้กด Allow ก่อน ตอนแรกมีกล่องถาม (`requestNotificationPermission()`) แต่**ตัดออกแล้ว** (ลบฟังก์ชันทิ้งด้วย 2026-11-22) (กลุ่มไม่อยากให้เด้ง) → ก่อน demo ต้องเปิดเอง: Settings → Apps → bloomie → Notifications หรือถ้าเคยกด Allow ไว้แล้ว Android จะจำไว้
 - บน Chrome ข้ามการแจ้งเตือนทั้งหมด (`if (kIsWeb) return;`)
 
 ## ข้อควรระวัง
@@ -45,7 +45,7 @@ proposal สัญญาไว้ว่า "Sends notifications when spending re
 
 ## ไฟล์ที่เกี่ยวข้อง
 
-- `lib/notifications.dart` → `initNotifications()`, `checkBudgetAndNotify(db)` (มี `requestNotificationPermission()` แต่ไม่ได้เรียกใช้แล้ว)
+- `lib/notifications.dart` → `initNotifications()`, `checkBudgetAndNotify(db)` (ลบ `requestNotificationPermission()` ที่ไม่ได้ใช้ออกแล้ว 2026-11-22)
 - `lib/main.dart` → เรียก `initNotifications()` ใน `main()`
 - `lib/pages/budget_page.dart` → `_saveBudget()`
 - `lib/pages/transaction_form_page.dart` → `_saveTransaction()`

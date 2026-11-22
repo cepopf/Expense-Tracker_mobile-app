@@ -4,10 +4,10 @@ import 'package:sqflite/sqflite.dart';
 import '../main.dart';
 import '../notifications.dart';
 
-/// F1 Add / Edit transaction
+/// F1 Add / Edit transaction — mockup: artboard "2 · Add / Edit Transaction"
 ///
-/// Add new:  TransactionFormPage(database: db)
-/// Edit:     TransactionFormPage(database: db, transaction: row)
+/// เพิ่มใหม่:  TransactionFormPage(database: db)
+/// แก้ไข:     TransactionFormPage(database: db, transaction: row)
 class TransactionFormPage extends StatefulWidget {
   final Database database;
   final Map<String, dynamic>? transaction;
@@ -36,7 +36,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     super.initState();
     final t = widget.transaction;
     if (t != null) {
-      // Edit mode: fill the form with the old values
+      // โหมดแก้ไข: เติมค่าเดิมลงฟอร์ม
       _type = t['type'] as String;
       _amountController.text = '${t['amount']}';
       _noteController.text = (t['note'] as String?) ?? '';
@@ -53,7 +53,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     super.dispose();
   }
 
-  /// Read only the categories of the selected type (income or expense)
+  /// อ่านเฉพาะหมวดของ type ที่เลือก (income หรือ expense)
   Future<void> _loadCategories() async {
     final data = await widget.database.query(
       'categories',
@@ -66,11 +66,11 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
     });
   }
 
-  /// Switch Expense <-> Income, then load that type's categories
+  /// สลับ Expense <-> Income แล้วโหลดหมวดของ type นั้น
   void _changeType(String newType) {
     setState(() {
       _type = newType;
-      _categoryId = null; // the old category belongs to the other type
+      _categoryId = null; // หมวดเดิมเป็นของอีก type
     });
     _loadCategories();
   }
@@ -96,7 +96,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   }
 
   Future<void> _saveTransaction() async {
-    // 1. Validate (wrong input -> show a SnackBar and stop)
+    // 1. เช็คข้อมูล (ผิด -> SnackBar แล้วหยุด)
     final amount = double.tryParse(_amountController.text);
     if (amount == null || amount <= 0) {
       _showMessage('Please enter an amount greater than 0');
@@ -107,7 +107,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       return;
     }
 
-    // 2. Data to save (keys = column names)
+    // 2. ข้อมูลที่จะบันทึก (key = ชื่อคอลัมน์)
     final data = {
       'type': _type,
       'amount': amount,
@@ -116,7 +116,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       'date': dateKey(_date),
     };
 
-    // 3. Edit -> update the old row, Add -> insert a new row
+    // 3. แก้ไข -> update แถวเดิม, เพิ่มใหม่ -> insert
     if (_isEdit) {
       await widget.database.update(
         'transactions',
@@ -128,7 +128,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       await widget.database.insert('transactions', data);
     }
 
-    // 4. Spending changed -> check the budget (notify at 80% / 100%)
+    // 4. ยอดใช้จ่ายเปลี่ยน -> เช็คงบ (แจ้งเตือนที่ 80% / 100%)
     await checkBudgetAndNotify(widget.database);
 
     if (!mounted) return;
@@ -154,84 +154,216 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
       title = 'Edit transaction';
     }
 
-    // Show a check mark on the selected type
-    String expenseLabel = 'Expense';
-    String incomeLabel = 'Income';
-    if (_type == 'expense') {
-      expenseLabel = '✓ Expense';
-    } else {
-      incomeLabel = '✓ Income';
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: Text(title),
         actions: [
           if (_isEdit)
             IconButton(
-              icon: const Icon(Icons.delete),
+              icon: const Icon(Icons.delete_outline),
               onPressed: _deleteTransaction,
             ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         children: [
-          // Expense / Income
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _changeType('expense'),
-                  child: Text(expenseLabel),
-                ),
+          _buildTypeSwitch(),
+          const SizedBox(height: 20),
+
+          // จำนวนเงิน: ตัวใหญ่ตรงกลาง
+          const Center(
+            child: Text(
+              'Amount',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: AppColors.muted,
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _changeType('income'),
-                  child: Text(incomeLabel),
-                ),
-              ),
-            ],
+            ),
           ),
           TextField(
             controller: _amountController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Amount (฿)'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              fontSize: 40,
+              fontWeight: FontWeight.bold,
+              color: AppColors.text,
+            ),
+            decoration: const InputDecoration(
+              hintText: '0.00',
+              prefixText: '฿ ',
+              prefixStyle: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: AppColors.pinkText,
+              ),
+              // ช่องนี้ไม่เอากรอบ ให้ดูเป็นตัวเลขใหญ่ๆ
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+            ),
           ),
-          TextField(
-            controller: _noteController,
-            decoration: const InputDecoration(labelText: 'Note (optional)'),
-          ),
-          ListTile(
-            leading: const Icon(Icons.calendar_month),
-            title: Text('Date: ${formatDate(dateKey(_date))}'),
-            trailing: const Icon(Icons.edit),
-            onTap: _pickDate,
-          ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 20),
+
+          // หมวด: ตาราง 4 คอลัมน์
           const Text(
             'Category',
-            style: TextStyle(fontWeight: FontWeight.bold),
+            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.text),
           ),
-          for (final c in _categories)
-            ListTile(
-              leading: Icon(iconFor(c['icon'])),
-              title: Text('${c['name']}'),
-              selected: c['id'] == _categoryId,
-              trailing: c['id'] == _categoryId
-                  ? const Icon(Icons.check)
-                  : null,
-              onTap: () {
-                setState(() {
-                  _categoryId = c['id'] as int;
-                });
-              },
+          const SizedBox(height: 10),
+          GridView.count(
+            crossAxisCount: 4,
+            mainAxisSpacing: 10,
+            crossAxisSpacing: 10,
+            childAspectRatio: 0.85,
+            shrinkWrap: true, // สูงเท่าที่มีของ (อยู่ใน ListView)
+            physics: const NeverScrollableScrollPhysics(), // ให้ ListView เลื่อนแทน
+            children: [
+              for (final c in _categories) _buildCategoryButton(c),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // วันที่
+          const Text(
+            'Date',
+            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.text),
+          ),
+          const SizedBox(height: 6),
+          InkWell(
+            onTap: _pickDate,
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.white,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  const Icon(Icons.calendar_month, color: AppColors.muted),
+                  const SizedBox(width: 10),
+                  Text(formatDate(dateKey(_date))),
+                ],
+              ),
             ),
-          const SizedBox(height: 16),
+          ),
+          const SizedBox(height: 12),
+
+          // โน้ต
+          const Text(
+            'Note',
+            style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.text),
+          ),
+          const SizedBox(height: 6),
+          TextField(
+            controller: _noteController,
+            decoration: const InputDecoration(hintText: 'e.g. Lunch at canteen'),
+          ),
+          const SizedBox(height: 24),
+
           ElevatedButton(onPressed: _saveTransaction, child: const Text('Save')),
         ],
+      ),
+    );
+  }
+
+  /// ปุ่มสลับ Expense / Income: กล่องชมพูอ่อน ข้างในมีปุ่ม 2 ปุ่ม
+  /// ปุ่มที่เลือกอยู่ = พื้นขาว ตัวหนา
+  Widget _buildTypeSwitch() {
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: AppColors.progressBg,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _buildTypeButton('Expense', 'expense', AppColors.expense),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: _buildTypeButton('Income', 'income', AppColors.income),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTypeButton(String label, String type, Color selectedColor) {
+    final selected = _type == type;
+
+    Color background = Colors.transparent;
+    Color textColor = AppColors.muted;
+    if (selected) {
+      background = AppColors.white;
+      textColor = selectedColor;
+    }
+
+    return InkWell(
+      onTap: () => _changeType(type),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 15,
+            fontWeight: FontWeight.bold,
+            color: textColor,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// ปุ่มหมวด 1 ปุ่มในตาราง: กล่องไอคอน + ชื่อ, ตัวที่เลือกมีขอบชมพู
+  Widget _buildCategoryButton(Map<String, dynamic> c) {
+    final selected = c['id'] == _categoryId;
+
+    Color borderColor = AppColors.border;
+    if (selected) {
+      borderColor = AppColors.primary;
+    }
+
+    return InkWell(
+      onTap: () {
+        setState(() {
+          _categoryId = c['id'] as int;
+        });
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: borderColor, width: 2),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            categoryIconBox(c['icon'], c['color'], 36),
+            const SizedBox(height: 6),
+            Text(
+              '${c['name']}',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis, // ชื่อยาวเกิน = ตัดเป็น ...
+              style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
       ),
     );
   }

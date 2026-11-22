@@ -2,9 +2,9 @@
 //
 // How it works:
 // 1. initNotifications() runs once in main()
-// 2. requestNotificationPermission() runs when the main screen opens
-//    (Android 13+ shows the "Allow notifications?" popup)
-// 3. checkBudgetAndNotify(db) runs after every saved transaction and after the
+//    (no "Allow notifications?" popup: on Android 13+ turn it on in
+//    Settings -> Apps -> bloomie -> Notifications before the demo)
+// 2. checkBudgetAndNotify(db) runs after every saved transaction and after the
 //    budget is saved. If this month's spending passes 80% or 100% of the
 //    budget for the first time, it shows a notification.
 //
@@ -47,22 +47,6 @@ Future<void> initNotifications() async {
   } catch (e) {
     // If notifications fail, the rest of the app should still work
     logError('initNotifications', e);
-  }
-}
-
-Future<void> requestNotificationPermission() async {
-  if (kIsWeb) return;
-  try {
-    // Get the Android part of the plugin (null when not running on Android)
-    final android = notificationsPlugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
-    if (android != null) {
-      await android.requestNotificationsPermission();
-    }
-  } catch (e) {
-    logError('requestNotificationPermission', e);
   }
 }
 

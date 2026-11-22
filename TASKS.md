@@ -2,8 +2,8 @@
 
 > อ้างอิงจาก proposal: Scope ข้อ 1 (Mobile App + Local Database)
 > Stack: Flutter + Dart, sqflite (+ sqflite_common_ffi_web สำหรับ Chrome), fl_chart, flutter_local_notifications, intl
-> โครงโปรเจ็ค: แบบ Quiz 4 Q1 → `lib/main.dart` + `lib/pages/` + `lib/widgets/transaction_tile.dart` (เหตุผลอยู่ใน `docs/adr/`)
-> **UI ใช้แค่ widget ที่อยู่ในสไลด์ Lec 01–13** (ดู ADR 0014)
+> โครงโปรเจ็ค: แบบ Quiz 4 Q1 → `lib/main.dart` + `lib/pages/` (มี `main_page.dart` = เมนูล่าง) + `lib/widgets/transaction_tile.dart` (เหตุผลอยู่ใน `docs/adr/`)
+> **UI ใกล้ mockup ด้วย widget ง่ายๆ** (ADR 0015 — แทนเรื่องหน้าตาใน ADR 0014)
 > schema ฉบับจริงอยู่ใน `lib/main.dart` · วิธีเชื่อม DB ทีละ Step อยู่ใน `DB_GUIDE.md`
 
 ---
@@ -23,6 +23,7 @@
 | 9 | งบประมาณ | `budget_page.dart` | ✅ |
 | 10 | เป้าออม | `goals_page.dart`, `goal_form_page.dart`, `add_money_page.dart` | ✅ |
 | 11 | UI จริงทุกหน้า (ใช้แค่ widget ในสไลด์) + แจ้งเตือนงบ | ทุกหน้า, `notifications.dart` | ✅ (2026-11-22) |
+| 12 | UI ใหม่ให้ใกล้ mockup (เมนูล่าง, การ์ดมุมมน, progress, grid หมวด) | ทุกหน้า + `main_page.dart` | ✅ เขียนแล้ว (2026-11-22) · ⬜ รอเจ้าของงานกดทดสอบ |
 
 > บทที่ 9–11 มาจาก commit `0400a65` (Pimarla, 2026-11-22) · ตรวจแล้ว: `flutter analyze` ไม่มี error, เทส 4 ข้อผ่าน, `flutter build web` ผ่าน · ทุกคนในกลุ่มควรอ่านโค้ดส่วนนี้ให้เข้าใจก่อน demo (ดูข้อสุดท้ายของ Phase 7)
 
@@ -56,9 +57,9 @@
 
 ## Phase 2 — Design
 
-- [x] ธีม pastel แบบง่าย: พื้นหลังชมพูอ่อน, การ์ดสีพาสเทล (`AppColors` ใน main.dart), ปุ่มชมพูสด (`elevatedButtonTheme`) — ใช้แค่ `color:` ไม่มี widget ใหม่ (ADR 0014)
-- [x] ร่างหน้าจอทั้ง 7 หน้า → mockup: https://claude.ai/artifact/SECf6MXLe3p7hRNPLCZwSf (ของจริงเรียบกว่า mockup ดู ADR 0014)
-- [x] การนำทาง: **ไม่มีเมนูล่าง** หน้า Home มีปุ่ม `ElevatedButton` 5 ปุ่ม (Transactions / Statistics / Budget / Savings / Categories) เปิดด้วย `Navigator.push` แล้วกลับมาโหลดข้อมูลใหม่ (Lec 07)
+- [x] ธีม pastel ตาม Style guide ใน mockup: สีทั้งหมดใน `AppColors`, ช่องกรอก/แถบบน/ปุ่มตั้งใน `ThemeData` (ADR 0015)
+- [x] ร่างหน้าจอทั้ง 7 หน้า → mockup: https://claude.ai/artifact/SECf6MXLe3p7hRNPLCZwSf (ของจริงใกล้ mockup แล้ว ส่วนที่ยังต่างดู ADR 0015)
+- [x] การนำทาง: เมนูล่าง `BottomNavigationBar` = Home / History / (+) / Stats / Goals · Budget = กดการ์ดงบในหน้า Home · Categories = ปุ่มเฟือง ⚙️ หน้า Home (ADR 0015)
 
 ## Phase 3 — Database (หัวใจของงาน Scope 1)
 
@@ -83,7 +84,7 @@
 
 ## Phase 4 — หน้าจอ / Feature (ตาม proposal ทั้ง 8 ข้อ)
 
-> UI จริงเสร็จแล้ว (2026-11-22) ใช้แค่ widget ที่อยู่ในสไลด์ ดู ADR 0014
+> UI จริงเสร็จแล้ว (2026-11-22) และปรับให้ใกล้ mockup แล้ว (ADR 0015) · รายละเอียดข้อย่อยด้านล่างบางข้อเขียนตามเวอร์ชัน ADR 0014 — หน้าตาปัจจุบันดู ADR 0015
 
 ### F1. Income & Expense Tracking — `transaction_form_page.dart`
 - [x] สลับ Income / Expense (`ElevatedButton` 2 ปุ่ม ตัวที่เลือกมี ✓)
@@ -164,7 +165,8 @@
 - [ ] README: วิธีรัน, screenshot, สมาชิก
 - [ ] ซ้อม demo: เตรียมอธิบาย DB schema, การทำงานของ sqflite, การคำนวณงบ, notification (อ่าน `docs/adr/` ประกอบ)
 - [ ] ทุกคนอ่านโค้ดที่ตัวเองไม่ได้เขียนให้เข้าใจ: `budget_page`, `goals_page`, `goal_form_page`, `add_money_page`, `category_form_page`, `notifications.dart`, `widgets/transaction_tile.dart`
-- [ ] เตรียมตอบเรื่องที่ไม่อยู่ในสไลด์: `fl_chart`, `flutter_local_notifications`, `intl`, `showDatePicker`, SQL `SUM` / `GROUP BY` / `CASE WHEN` (ADR 0014, 0013, 0009)
+- [ ] ทดสอบ UI ใหม่ (ADR 0015) ทุกหน้าบน Chrome และ emulator
+- [ ] เตรียมตอบเรื่องที่ไม่อยู่ในสไลด์ (เพิ่ม: `BottomNavigationBar`, `GridView`, `LinearProgressIndicator`, `CircularProgressIndicator` + `Stack`, `InkWell`, `LEFT JOIN` — ADR 0015): `fl_chart`, `flutter_local_notifications`, `intl`, `showDatePicker`, SQL `SUM` / `GROUP BY` / `CASE WHEN` (ADR 0014, 0013, 0009)
 
 ---
 

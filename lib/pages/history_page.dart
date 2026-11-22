@@ -5,7 +5,7 @@ import '../main.dart';
 import '../widgets/transaction_tile.dart';
 import 'transaction_form_page.dart';
 
-/// F4 Transaction history (search + filter)
+/// F4 Transaction history (ค้นหา + กรอง) — mockup: artboard "3 · Transaction History"
 class HistoryPage extends StatefulWidget {
   final Database database;
   const HistoryPage({super.key, required this.database});
@@ -16,8 +16,8 @@ class HistoryPage extends StatefulWidget {
 
 class _HistoryPageState extends State<HistoryPage> {
   final _searchController = TextEditingController();
-  String? _filterType; // null = all, 'income', 'expense'
-  String? _filterMonth = monthKey(DateTime.now()); // null = all months
+  String? _filterType; // null = ทั้งหมด, 'income', 'expense'
+  String? _filterMonth = monthKey(DateTime.now()); // null = ทุกเดือน
   List<Map<String, dynamic>> _transactions = [];
 
   @override
@@ -33,8 +33,8 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   Future<void> _refreshTransactions() async {
-    // JOIN categories to get the category name / icon / color.
-    // "WHERE 1 = 1" lets us add every filter with " AND ..."
+    // JOIN หมวด ให้ได้ชื่อ/ไอคอน/สี
+    // "WHERE 1 = 1" = ให้ทุกเงื่อนไขต่อด้วย " AND ..." ได้เลย (ADR 0012)
     String sql = '''
     SELECT transactions.*,
            categories.name AS category_name,
@@ -84,8 +84,8 @@ class _HistoryPageState extends State<HistoryPage> {
     _refreshTransactions();
   }
 
-  /// Open the add/edit page, then reload when we come back
-  Future<void> _openForm(Map<String, dynamic>? transaction) async {
+  /// เปิดหน้าแก้ไข แล้วกลับมาโหลดใหม่
+  Future<void> _openForm(Map<String, dynamic> transaction) async {
     await Navigator.push(
       context,
       MaterialPageRoute(
@@ -105,90 +105,155 @@ class _HistoryPageState extends State<HistoryPage> {
     _refreshTransactions();
   }
 
-  /// Button label with a check mark when that filter is selected
-  String _label(String text, String? type) {
-    if (_filterType == type) {
-      return '✓ $text';
-    }
-    return text;
+  void _toggleMonth() {
+    setState(() {
+      if (_filterMonth == null) {
+        _filterMonth = monthKey(DateTime.now());
+      } else {
+        _filterMonth = null;
+      }
+    });
+    _refreshTransactions();
   }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Transactions')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _openForm(null),
-        child: const Icon(Icons.add),
-      ),
-      body: Column(
-        children: [
+    // ทำ list ที่มี "หัววันที่" คั่นระหว่างรายการ (จัดกลุ่มตามวัน)
+    // รายการเรียงวันที่ใหม่ -> เก่าอยู่แล้ว เลยแค่เช็คว่าวันเปลี่ยนหรือยัง
+    List<Widget> rows = [];
+    String lastDate = '';
+    for (final t in _transactions) {
+      final date = t['date'] as String;
+      if (date != lastDate) {
+        rows.add(
           Padding(
-            padding: const EdgeInsets.all(8),
-            child: TextField(
+            padding: const EdgeInsets.only(top: 10, bottom: 6, left: 4),
+            child: Text(
+              formatDate(date),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.bold,
+                color: AppColors.muted,
+              ),
+            ),
+          ),
+        );
+        lastDate = date;
+      }
+      rows.add(
+        TransactionTile(
+          transaction: t,
+          onTap: () => _openForm(t),
+          onDelete: () => _deleteTransaction(t['id'] as int),
+        ),
+      );
+    }
+
+    // หน้านี้เปิดได้ 2 ทาง: เป็นแท็บในเมนูล่าง หรือกด "See all" จากหน้า Home
+    // ถ้าเปิดจาก See all (มีหน้าก่อนหน้าให้ย้อนกลับ) -> ใส่ AppBar ให้มีปุ่ม ←
+    AppBar? appBar;
+    if (Navigator.canPop(context)) {
+      appBar = AppBar();
+    }
+
+    return Scaffold(
+      appBar: appBar,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            const Text(
+              'History',
+              style: TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: AppColors.text,
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // ช่องค้นหา
+            TextField(
               controller: _searchController,
               decoration: const InputDecoration(
-                labelText: 'Search note or category',
+                hintText: 'Search note or category',
                 prefixIcon: Icon(Icons.search),
               ),
               onChanged: (value) => _refreshTransactions(),
             ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: TextButton(
-                  onPressed: () => _setType(null),
-                  child: Text(_label('All', null)),
+            const SizedBox(height: 12),
+
+            // ปุ่มกรอง (แบบเม็ดยา): ตัวที่เลือก = พื้นเข้ม ตัวหนังสือขาว
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                _buildFilterButton('All', _filterType == null, () {
+                  _setType(null);
+                }),
+                _buildFilterButton('Expense', _filterType == 'expense', () {
+                  _setType('expense');
+                }),
+                _buildFilterButton('Income', _filterType == 'income', () {
+                  _setType('income');
+                }),
+                _buildFilterButton(
+                  'This month only',
+                  _filterMonth != null,
+                  _toggleMonth,
                 ),
-              ),
-              Expanded(
-                child: TextButton(
-                  onPressed: () => _setType('expense'),
-                  child: Text(_label('Expense', 'expense')),
-                ),
-              ),
-              Expanded(
-                child: TextButton(
-                  onPressed: () => _setType('income'),
-                  child: Text(_label('Income', 'income')),
-                ),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Checkbox(
-                value: _filterMonth != null,
-                onChanged: (value) {
-                  setState(() {
-                    if (value == true) {
-                      _filterMonth = monthKey(DateTime.now());
-                    } else {
-                      _filterMonth = null;
-                    }
-                  });
-                  _refreshTransactions();
-                },
-              ),
-              const Text('This month only'),
-            ],
-          ),
-          Expanded(
-            child: _transactions.isEmpty
-                ? const Center(child: Text('No transactions'))
-                : ListView(
-                    children: [
-                      for (final t in _transactions)
-                        TransactionTile(
-                          transaction: t,
-                          onTap: () => _openForm(t),
-                          onDelete: () => _deleteTransaction(t['id'] as int),
-                        ),
-                    ],
+              ],
+            ),
+            const SizedBox(height: 8),
+
+            if (_transactions.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(
+                  child: Text(
+                    'No transactions',
+                    style: TextStyle(color: AppColors.muted),
                   ),
+                ),
+              ),
+            ...rows, // ... = เอาทุกตัวใน list rows มาใส่ตรงนี้
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// ปุ่มกรอง 1 ปุ่ม: [selected] = เลือกอยู่ไหม, [onPressed] = กดแล้วทำอะไร
+  Widget _buildFilterButton(
+    String label,
+    bool selected,
+    VoidCallback onPressed,
+  ) {
+    Color background = AppColors.white;
+    Color textColor = AppColors.text;
+    if (selected) {
+      background = AppColors.text;
+      textColor = Colors.white;
+    }
+
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(17),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(17),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.bold,
+            color: textColor,
           ),
-        ],
+        ),
       ),
     );
   }

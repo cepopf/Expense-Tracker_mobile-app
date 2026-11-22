@@ -76,7 +76,8 @@ setState(...) → หน้าจอวาดใหม่
 | [0011](0011-git-workflow.md) | วิธีใช้ git / GitHub ในโปรเจ็คนี้ | Accepted |
 | [0012](0012-search-and-filter.md) | ค้นหา/กรองด้วย SQL ที่ต่อเงื่อนไขตามที่เลือก | Accepted |
 | [0013](0013-summary-queries-in-sql.md) | คำนวณยอดสรุปด้วย SQL (SUM / CASE WHEN / GROUP BY) | Accepted |
-| [0014](0014-lecture-widgets-only.md) | UI ใช้แค่ widget ที่อยู่ในสไลด์ (Lec 01–13) + โทน pastel ด้วยสี | Accepted |
+| [0014](0014-lecture-widgets-only.md) | UI ใช้แค่ widget ที่อยู่ในสไลด์ (Lec 01–13) + โทน pastel ด้วยสี | Superseded บางส่วนโดย 0015 (เรื่องหน้าตา) |
+| [0015](0015-ui-close-to-mockup.md) | UI ให้ใกล้ mockup ด้วย widget ง่ายๆ (เมนูล่าง, การ์ดมุมมน, แถบ progress) | Accepted |
 
 ## ประวัติการเปลี่ยนแปลงสำคัญ (Timeline)
 
@@ -98,3 +99,4 @@ setState(...) → หน้าจอวาดใหม่
 | 2026-11-22 | เทียบกับสไลด์แล้วใช้ของที่ไม่ได้เรียนเยอะ → เขียน UI ใหม่ให้ใช้แค่ widget ในสไลด์ ไม่มีเมนูล่าง/dialog (ADR 0014 แทน 0008) · ตัดกล่องขอสิทธิ์แจ้งเตือน |
 | 2026-11-22 | แต่งโทน pastel กลับมาด้วยการใส่สีอย่างเดียว: พื้นหลังชมพูอ่อน, การ์ดสีพาสเทล (`AppColors`), ปุ่มชมพูสด (`elevatedButtonTheme`) |
 | 2026-11-22 | รวมงาน: pull commit `0400a65` (Pimarla) ลงเครื่อง งานบทที่ 9 ที่ค้างไว้เก็บใน `git stash` · ตรวจแล้ว `flutter analyze` ไม่มี error, เทส 4 ข้อผ่าน, `flutter build web` ผ่าน · แก้เอกสารที่ล้าสมัย (DB_GUIDE, ADR 0002/0008/0013) |
+| 2026-11-22 | เจ้าของงานอยากได้หน้าตาตาม mockup → ผู้ช่วย AI เขียน `build` ใหม่ทุกหน้า (logic DB เหมือนเดิม) + เพิ่ม `main_page.dart` เมนูล่าง · ลบฟังก์ชัน `requestNotificationPermission()` ที่ไม่ได้ใช้ (ADR 0015) |

@@ -5,12 +5,10 @@ import '../main.dart';
 import '../widgets/transaction_tile.dart';
 import 'budget_page.dart';
 import 'categories_page.dart';
-import 'goals_page.dart';
 import 'history_page.dart';
-import 'stats_page.dart';
 import 'transaction_form_page.dart';
 
-/// F3 Dashboard: the first page after the database opens
+/// F3 Dashboard — mockup: artboard "1 · Home / Dashboard"
 class HomePage extends StatefulWidget {
   final Database database;
   const HomePage({super.key, required this.database});
@@ -23,7 +21,7 @@ class _HomePageState extends State<HomePage> {
   double _totalBalance = 0;
   double _monthIncome = 0;
   double _monthExpense = 0;
-  double? _monthBudget; // null = no budget for this month
+  double? _monthBudget; // null = ยังไม่ตั้งงบเดือนนี้
   List<Map<String, dynamic>> _recent = [];
 
   @override
@@ -35,14 +33,14 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadDashboard() async {
     final month = monthKey(DateTime.now());
 
-    // Total balance = all income - all expenses
+    // 1. ยอดคงเหลือ = รายรับทั้งหมด - รายจ่ายทั้งหมด
     final balanceResult = await widget.database.rawQuery('''
       SELECT SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END) AS balance
       FROM transactions
     ''');
     final balance = toDouble(balanceResult.first['balance']);
 
-    // Income and expense of this month
+    // 2. รายรับ / รายจ่าย เดือนนี้
     final monthResult = await widget.database.rawQuery(
       '''
       SELECT type, SUM(amount) AS total
@@ -62,7 +60,7 @@ class _HomePageState extends State<HomePage> {
       }
     }
 
-    // Budget of this month
+    // 3. งบเดือนนี้
     final budgetResult = await widget.database.query(
       'budgets',
       where: 'month = ?',
@@ -73,7 +71,7 @@ class _HomePageState extends State<HomePage> {
       budget = toDouble(budgetResult.first['amount']);
     }
 
-    // 5 latest transactions
+    // 4. 5 รายการล่าสุด
     final recent = await widget.database.rawQuery('''
       SELECT transactions.*,
              categories.name AS category_name,
@@ -94,7 +92,7 @@ class _HomePageState extends State<HomePage> {
     });
   }
 
-  /// Open another page, then reload the dashboard when we come back
+  /// เปิดหน้าอื่น แล้วกลับมาโหลดข้อมูลใหม่
   Future<void> _open(Widget page) async {
     await Navigator.push(
       context,
@@ -108,154 +106,200 @@ class _HomePageState extends State<HomePage> {
     final db = widget.database;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Bloomie')),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _open(TransactionFormPage(database: db)),
-        child: const Icon(Icons.add),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Total balance (pink card)
-          Card(
-            color: AppColors.pink,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text('Total balance'),
-                  Text(
-                    formatMoney(_totalBalance),
-                    style: const TextStyle(
-                      fontSize: 28,
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 18),
+            _buildBalanceCard(),
+            const SizedBox(height: 18),
+            _buildBudgetCard(),
+            const SizedBox(height: 18),
+
+            // หัวข้อ "Recent" + ปุ่ม See all
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Recent',
+                    style: TextStyle(
+                      fontSize: 17,
                       fontWeight: FontWeight.bold,
+                      color: AppColors.text,
                     ),
                   ),
-                  const Text(
-                    'Make your money bloom ✿',
-                    style: TextStyle(color: AppColors.primary),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          // Income / expense this month (mint / peach cards)
-          Row(
-            children: [
-              Expanded(
-                child: _buildSmallCard(
-                  'Income this month',
-                  _monthIncome,
-                  Colors.green,
-                  AppColors.mint,
                 ),
-              ),
-              Expanded(
-                child: _buildSmallCard(
-                  'Expenses this month',
-                  _monthExpense,
-                  Colors.red,
-                  AppColors.peach,
-                ),
-              ),
-            ],
-          ),
-          _buildBudgetCard(),
-          const SizedBox(height: 16),
-
-          // Menu: buttons to the other pages
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
+                TextButton(
                   onPressed: () => _open(HistoryPage(database: db)),
-                  child: const Text('Transactions'),
+                  child: const Text(
+                    'See all',
+                    style: TextStyle(color: AppColors.pinkText),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _open(StatsPage(database: db)),
-                  child: const Text('Statistics'),
-                ),
-              ),
-            ],
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _open(BudgetPage(database: db)),
-                  child: const Text('Budget'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: ElevatedButton(
-                  onPressed: () => _open(GoalsPage(database: db)),
-                  child: const Text('Savings'),
-                ),
-              ),
-            ],
-          ),
-          ElevatedButton(
-            onPressed: () => _open(CategoriesPage(database: db)),
-            child: const Text('Categories'),
-          ),
-          const SizedBox(height: 16),
-
-          const Text(
-            'Recent transactions',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
-          ),
-          if (_recent.isEmpty) const Text('No transactions yet. Tap + to add.'),
-          for (final t in _recent)
-            TransactionTile(
-              transaction: t,
-              onTap: () => _open(TransactionFormPage(database: db, transaction: t)),
+              ],
             ),
-        ],
-      ),
-    );
-  }
-
-  /// Small card: label + amount. [color] = text color, [background] = card color
-  Widget _buildSmallCard(
-    String label,
-    double amount,
-    Color color,
-    Color background,
-  ) {
-    return Card(
-      color: background,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(label),
-            Text(
-              formatMoney(amount),
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.bold,
-                color: color,
+            if (_recent.isEmpty)
+              const Padding(
+                padding: EdgeInsets.all(16),
+                child: Text(
+                  'No transactions yet. Tap + to add one.',
+                  style: TextStyle(color: AppColors.muted),
+                ),
               ),
-            ),
+            for (final t in _recent)
+              TransactionTile(
+                transaction: t,
+                onTap: () => _open(
+                  TransactionFormPage(database: db, transaction: t),
+                ),
+              ),
           ],
         ),
       ),
     );
   }
 
+  /// "Hello again, Bloomie" + ปุ่มไปหน้า Categories
+  Widget _buildHeader() {
+    return Row(
+      children: [
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Hello again,',
+                style: TextStyle(fontSize: 14, color: AppColors.muted),
+              ),
+              Text(
+                'Bloomie',
+                style: TextStyle(
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.text,
+                ),
+              ),
+            ],
+          ),
+        ),
+        // ปุ่มวงกลมขาว ไอคอนเฟือง -> หน้า Categories
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            shape: BoxShape.circle,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: IconButton(
+            icon: const Icon(Icons.settings_outlined, color: AppColors.text),
+            onPressed: () => _open(CategoriesPage(database: widget.database)),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// การ์ดชมพู: ยอดคงเหลือ + กล่องขาวเล็ก 2 กล่อง (รายรับ / รายจ่ายเดือนนี้)
+  Widget _buildBalanceCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: AppColors.balanceCard,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Total balance',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF5C1F38),
+            ),
+          ),
+          Text(
+            formatMoney(_totalBalance),
+            style: const TextStyle(
+              fontSize: 34,
+              fontWeight: FontWeight.bold,
+              color: Color(0xFF3A1424),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: _buildSmallBox(
+                  'Income · this month',
+                  '+${formatMoney(_monthIncome)}',
+                  AppColors.income,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildSmallBox(
+                  'Expense · this month',
+                  '−${formatMoney(_monthExpense)}',
+                  AppColors.expense,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// กล่องขาวเล็ก: ชื่อ + ตัวเลข
+  Widget _buildSmallBox(String label, String value, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.bold,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// การ์ดงบประมาณ: ใช้ไป / งบ + แถบ progress (กดแล้วไปหน้า Budget)
   Widget _buildBudgetCard() {
-    if (_monthBudget == null) {
-      return const Card(
-        color: AppColors.lavender,
-        child: Padding(
-          padding: EdgeInsets.all(12),
-          child: Text('Budget: not set for this month'),
+    // ยังไม่ตั้งงบ -> การ์ดชวนตั้งงบ
+    if (_monthBudget == null || _monthBudget! <= 0) {
+      return InkWell(
+        onTap: () => _open(BudgetPage(database: widget.database)),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: whiteCard(),
+          child: const Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Monthly budget: not set yet',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              Text('Set budget ›', style: TextStyle(color: AppColors.pinkText)),
+            ],
+          ),
         ),
       );
     }
@@ -264,21 +308,65 @@ class _HomePageState extends State<HomePage> {
     final left = budget - _monthExpense;
     final percent = _monthExpense / budget * 100;
 
-    return Card(
-      color: AppColors.lavender,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
+    // แถบ progress รับค่า 0.0 - 1.0 (เกิน 100% ก็ให้เต็มแถบพอ)
+    double progress = _monthExpense / budget;
+    if (progress > 1) {
+      progress = 1;
+    }
+
+    return InkWell(
+      onTap: () => _open(BudgetPage(database: widget.database)),
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: whiteCard(),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Budget: ${formatMoney(budget)}'),
-            Text('Left: ${formatMoney(left)}'),
-            Text(
-              'Used ${percent.toStringAsFixed(0)}%',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: budgetColor(percent),
-              ),
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Monthly budget',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.text,
+                    ),
+                  ),
+                ),
+                Text(
+                  '${formatMoney(_monthExpense)} / ${formatMoney(budget)}',
+                  style: const TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            LinearProgressIndicator(
+              value: progress,
+              minHeight: 12,
+              borderRadius: BorderRadius.circular(6),
+              color: budgetBarColor(percent),
+              backgroundColor: AppColors.progressBg,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    '${percent.toStringAsFixed(0)}% used',
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.bold,
+                      color: budgetColor(percent),
+                    ),
+                  ),
+                ),
+                Text(
+                  '${formatMoney(left)} left',
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ],
             ),
           ],
         ),
