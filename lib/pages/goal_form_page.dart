@@ -3,10 +3,13 @@ import 'package:sqflite/sqflite.dart';
 
 import '../main.dart';
 
-/// Add / edit a savings goal (opened from GoalsPage)
+/// เพิ่ม / แก้ เป้าออม (เปิดจากหน้า Goals)
 ///
-/// Add new:  GoalFormPage(database: db)
-/// Edit:     GoalFormPage(database: db, goal: row)
+/// เพิ่มใหม่: GoalFormPage(database: db)
+/// แก้ไข:    GoalFormPage(database: db, goal: row)
+///
+/// กรอกแค่ชื่อ + จำนวนเงินเป้าหมาย ไม่ต้องกรอกยอดออม
+/// เพราะความคืบหน้าคิดจากยอดคงเหลือในบัญชีเอง (ADR 0016)
 class GoalFormPage extends StatefulWidget {
   final Database database;
   final Map<String, dynamic>? goal;
@@ -19,17 +22,15 @@ class GoalFormPage extends StatefulWidget {
 class _GoalFormPageState extends State<GoalFormPage> {
   final _nameController = TextEditingController();
   final _targetController = TextEditingController();
-  final _savedController = TextEditingController();
 
   @override
   void initState() {
     super.initState();
     final g = widget.goal;
     if (g != null) {
-      // Edit mode: fill the form with the old values
+      // โหมดแก้ไข: เติมค่าเดิมลงฟอร์ม
       _nameController.text = '${g['name']}';
       _targetController.text = toDouble(g['target_amount']).toStringAsFixed(0);
-      _savedController.text = toDouble(g['saved_amount']).toStringAsFixed(0);
     }
   }
 
@@ -37,7 +38,6 @@ class _GoalFormPageState extends State<GoalFormPage> {
   void dispose() {
     _nameController.dispose();
     _targetController.dispose();
-    _savedController.dispose();
     super.dispose();
   }
 
@@ -48,13 +48,9 @@ class _GoalFormPageState extends State<GoalFormPage> {
   }
 
   Future<void> _save() async {
-    // 1. Validate
+    // 1. เช็คข้อมูล
     final name = _nameController.text.trim();
     final target = double.tryParse(_targetController.text);
-    double? saved = 0;
-    if (_savedController.text != '') {
-      saved = double.tryParse(_savedController.text);
-    }
 
     if (name == '') {
       _showMessage('Please enter a goal name');
@@ -64,13 +60,10 @@ class _GoalFormPageState extends State<GoalFormPage> {
       _showMessage('Target must be a number greater than 0');
       return;
     }
-    if (saved == null || saved < 0) {
-      _showMessage('Saved amount must be 0 or more');
-      return;
-    }
 
-    // 2. Insert (new) or update (edit)
-    final data = {'name': name, 'target_amount': target, 'saved_amount': saved};
+    // 2. เพิ่มใหม่ = insert, แก้ไข = update
+    // (คอลัมน์ saved_amount ยังอยู่ในตาราง แต่ไม่ได้ใช้แล้ว ปล่อยเป็นค่าเริ่มต้น 0)
+    final data = {'name': name, 'target_amount': target};
     if (widget.goal == null) {
       await widget.database.insert('savings_goals', data);
     } else {
@@ -96,27 +89,37 @@ class _GoalFormPageState extends State<GoalFormPage> {
     return Scaffold(
       appBar: AppBar(title: Text(title)),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(20),
         children: [
+          const Text(
+            'Goal name',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
           TextField(
             controller: _nameController,
-            decoration: const InputDecoration(
-              labelText: 'Goal name (e.g. New iPad)',
-            ),
+            decoration: const InputDecoration(hintText: 'e.g. New laptop'),
           ),
+          const SizedBox(height: 14),
+          const Text(
+            'How much do you want to have?',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 6),
           TextField(
             controller: _targetController,
             keyboardType: TextInputType.number,
-            decoration: const InputDecoration(labelText: 'Target amount (฿)'),
-          ),
-          TextField(
-            controller: _savedController,
-            keyboardType: TextInputType.number,
             decoration: const InputDecoration(
-              labelText: 'Saved so far (฿, optional)',
+              hintText: '25000',
+              prefixText: '฿ ',
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 8),
+          const Text(
+            'Progress uses your balance (income − expenses). No need to enter savings.',
+            style: TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+          const SizedBox(height: 24),
           ElevatedButton(onPressed: _save, child: const Text('Save')),
         ],
       ),

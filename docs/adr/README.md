@@ -78,6 +78,7 @@ setState(...) → หน้าจอวาดใหม่
 | [0013](0013-summary-queries-in-sql.md) | คำนวณยอดสรุปด้วย SQL (SUM / CASE WHEN / GROUP BY) | Accepted |
 | [0014](0014-lecture-widgets-only.md) | UI ใช้แค่ widget ที่อยู่ในสไลด์ (Lec 01–13) + โทน pastel ด้วยสี | Superseded บางส่วนโดย 0015 (เรื่องหน้าตา) |
 | [0015](0015-ui-close-to-mockup.md) | UI ให้ใกล้ mockup ด้วย widget ง่ายๆ (เมนูล่าง, การ์ดมุมมน, แถบ progress) | Accepted |
+| [0016](0016-goals-use-balance.md) | เป้าออมใช้ยอดคงเหลือในบัญชี (ไม่ต้องกรอกยอดออม, ตัด Add money) | Accepted |
 
 ## ประวัติการเปลี่ยนแปลงสำคัญ (Timeline)
 
@@ -100,3 +101,5 @@ setState(...) → หน้าจอวาดใหม่
 | 2026-11-22 | แต่งโทน pastel กลับมาด้วยการใส่สีอย่างเดียว: พื้นหลังชมพูอ่อน, การ์ดสีพาสเทล (`AppColors`), ปุ่มชมพูสด (`elevatedButtonTheme`) |
 | 2026-11-22 | รวมงาน: pull commit `0400a65` (Pimarla) ลงเครื่อง งานบทที่ 9 ที่ค้างไว้เก็บใน `git stash` · ตรวจแล้ว `flutter analyze` ไม่มี error, เทส 4 ข้อผ่าน, `flutter build web` ผ่าน · แก้เอกสารที่ล้าสมัย (DB_GUIDE, ADR 0002/0008/0013) |
 | 2026-11-22 | เจ้าของงานอยากได้หน้าตาตาม mockup → ผู้ช่วย AI เขียน `build` ใหม่ทุกหน้า (logic DB เหมือนเดิม) + เพิ่ม `main_page.dart` เมนูล่าง · ลบฟังก์ชัน `requestNotificationPermission()` ที่ไม่ได้ใช้ (ADR 0015) |
+| 2026-11-24 | ล้างข้อมูลใน emulator `Medium_Phone` (ดิสก์เต็ม) แล้วรันบน Android ได้ · เช็ค UI ครบ 7 หน้า |
+| 2026-11-24 | เป้าออมเปลี่ยนเป็นใช้ยอดคงเหลือ ตัดช่อง Saved so far + หน้า Add money (ไม่เลือกแบบ Cloud Pocket เพราะซับซ้อนเกิน) (ADR 0016) |

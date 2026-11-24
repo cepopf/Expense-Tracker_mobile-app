@@ -21,9 +21,9 @@
 | 7 | สรุปยอดหน้า Home (Dashboard) | `home_page.dart` | ✅ |
 | 8 | สรุปยอดหน้า Stats (แยกหมวด + 6 เดือน) | `stats_page.dart` | ✅ |
 | 9 | งบประมาณ | `budget_page.dart` | ✅ |
-| 10 | เป้าออม | `goals_page.dart`, `goal_form_page.dart`, `add_money_page.dart` | ✅ |
+| 10 | เป้าออม | `goals_page.dart`, `goal_form_page.dart` | ✅ (เปลี่ยนเป็นใช้ยอดคงเหลือ 2026-11-24 · ADR 0016) |
 | 11 | UI จริงทุกหน้า (ใช้แค่ widget ในสไลด์) + แจ้งเตือนงบ | ทุกหน้า, `notifications.dart` | ✅ (2026-11-22) |
-| 12 | UI ใหม่ให้ใกล้ mockup (เมนูล่าง, การ์ดมุมมน, progress, grid หมวด) | ทุกหน้า + `main_page.dart` | ✅ เขียนแล้ว (2026-11-22) · รันบน emulator `Medium_Phone` แล้ว (2026-11-24): หน้า Home + Add ตรง mockup · ⬜ หน้าอื่นรอกดทดสอบ |
+| 12 | UI ใหม่ให้ใกล้ mockup (เมนูล่าง, การ์ดมุมมน, progress, grid หมวด) | ทุกหน้า + `main_page.dart` | ✅ เขียนแล้ว (2026-11-22) · รันบน emulator `Medium_Phone` แล้ว (2026-11-24): เช็คครบ 7 หน้า (Home, Add, History, Stats, Goals, Budget, Categories) · แก้ ฿ ให้ติดตัวเลข, hint งบเป็นสีเทา |
 
 > บทที่ 9–11 มาจาก commit `0400a65` (Pimarla, 2026-11-22) · ตรวจแล้ว: `flutter analyze` ไม่มี error, เทส 4 ข้อผ่าน, `flutter build web` ผ่าน · ทุกคนในกลุ่มควรอ่านโค้ดส่วนนี้ให้เข้าใจก่อน demo (ดูข้อสุดท้ายของ Phase 7)
 
@@ -74,7 +74,7 @@
   - [x] transactions: แก้ / ลบ (บทที่ 5)
   - [x] transactions: ค้นหา / กรอง (บทที่ 6)
   - [x] budgets: อ่าน / บันทึก (บทที่ 9)
-  - [x] savings_goals: อ่าน / เพิ่ม / แก้ / เติมเงิน / ลบ (บทที่ 10)
+  - [x] savings_goals: อ่าน / เพิ่ม / แก้ / ลบ (บทที่ 10) — ความคืบหน้าใช้ยอดคงเหลือ ไม่ใช้ `saved_amount` แล้ว (ADR 0016)
 - [x] Query สรุป
   - [x] ยอดคงเหลือทั้งหมด (บทที่ 7)
   - [x] รวมรายรับ/รายจ่ายของเดือน (บทที่ 7)
@@ -125,12 +125,13 @@
 - [x] `BarChart` รายรับ (เขียว) vs รายจ่าย (แดง) ย้อนหลัง 6 เดือน
 - [x] ไม่มีข้อมูล → แสดงข้อความแทนกราฟ
 
-### F7. Savings Goals — `goals_page.dart` + `goal_form_page.dart` + `add_money_page.dart`
-- [x] list เป้าหมายใน `Card`: ออมแล้ว / เป้า / %
-- [x] เพิ่ม/แก้ไข เป้าหมาย (ชื่อ, เป้า, ออมไปแล้ว) → หน้า `GoalFormPage` (ไม่มีช่อง deadline ใน UI แต่คอลัมน์ยังอยู่ใน DB)
-- [x] ปุ่ม "+ Add money" → หน้า `AddMoneyPage` → `rawUpdate` บวก `saved_amount`
-- [x] ลบเป้าหมาย (ปุ่ม 🗑)
-- [x] ครบเป้า → แสดง "Goal reached! 🎉"
+### F7. Savings Goals — `goals_page.dart` + `goal_form_page.dart` (ADR 0016)
+- [x] ตั้งเป้าแค่ "ชื่อ + จำนวนเงินที่อยากมี" (ไม่มีช่อง Saved so far แล้ว)
+- [x] ความคืบหน้า = ยอดคงเหลือในบัญชี ÷ เป้า (ไม่ต้องกรอกยอดออมเอง) — ใช้เงินเพิ่ม % ลดเอง
+- [x] การ์ด "Your balance" + "x of y reached", แต่ละเป้ามีแถบ progress + "฿xx to go"
+- [x] แก้ / ลบเป้าหมาย
+- [x] ถึงเป้า → แสดง "Goal reached! 🎉" (% ไม่เกิน 100)
+- [x] ลบหน้า `add_money_page.dart` + ปุ่ม "+ Add money" ออกแล้ว
 
 ### F8. Budget Notifications — `notifications.dart`
 - [x] Android: เปิด core library desugaring + `compileSdk = 37` ใน `android/app/build.gradle.kts`
@@ -161,10 +162,13 @@
 ## Phase 7 — ส่งงานสุดท้าย (เช็คกับอาจารย์ว่าต้องส่งอะไรบ้าง)
 
 - [ ] ใส่ข้อมูลตัวอย่างไว้ใช้ตอน demo จะได้มีกราฟสวยๆ
-- [ ] Final report / slide / วิดีโอ demo (แล้วแต่อาจารย์กำหนด)
+- [x] สไลด์นำเสนอ 8 หน้า (architecture / tech stack / demo ตามที่อาจารย์ขอ) → https://claude.ai/artifact/YA3GLoSheotZRQK6xY3GP1
+- [ ] อัดวิดีโอเดโม (ไม่บังคับ แต่อาจารย์แนะนำ) — Cepo ทำเอง
+- [ ] ใส่ลิงก์สไลด์ใน Excel ของอาจารย์ (ต้องกด Share สไลด์ก่อน)
+- [ ] นำเสนอ พฤ. 26 พ.ย. 9:00–11:00 (บังคับ 4 นาที + ถาม 1 นาที) · ส่งงานได้ถึง 5 ธ.ค.
 - [ ] README: วิธีรัน, screenshot, สมาชิก
 - [ ] ซ้อม demo: เตรียมอธิบาย DB schema, การทำงานของ sqflite, การคำนวณงบ, notification (อ่าน `docs/adr/` ประกอบ)
-- [ ] ทุกคนอ่านโค้ดที่ตัวเองไม่ได้เขียนให้เข้าใจ: `budget_page`, `goals_page`, `goal_form_page`, `add_money_page`, `category_form_page`, `notifications.dart`, `widgets/transaction_tile.dart`
+- [ ] ทุกคนอ่านโค้ดที่ตัวเองไม่ได้เขียนให้เข้าใจ: `budget_page`, `goals_page`, `goal_form_page`, `category_form_page`, `notifications.dart`, `widgets/transaction_tile.dart`
 - [ ] ทดสอบ UI ใหม่ (ADR 0015) ทุกหน้าบน Chrome และ emulator
 - [ ] เตรียมตอบเรื่องที่ไม่อยู่ในสไลด์ (เพิ่ม: `BottomNavigationBar`, `GridView`, `LinearProgressIndicator`, `CircularProgressIndicator` + `Stack`, `InkWell`, `LEFT JOIN` — ADR 0015): `fl_chart`, `flutter_local_notifications`, `intl`, `showDatePicker`, SQL `SUM` / `GROUP BY` / `CASE WHEN` (ADR 0014, 0013, 0009)
 

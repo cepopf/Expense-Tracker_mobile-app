@@ -131,7 +131,11 @@ class _BudgetPageState extends State<BudgetPage> {
             keyboardType: TextInputType.number,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             decoration: const InputDecoration(
-              hintText: '6000',
+              hintText: 'e.g. 6000',
+              hintStyle: TextStyle(
+                fontWeight: FontWeight.normal,
+                color: AppColors.muted,
+              ),
               prefixText: '฿ ',
               prefixStyle: TextStyle(
                 fontSize: 18,

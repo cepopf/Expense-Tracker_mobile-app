@@ -82,3 +82,5 @@ GROUP BY categories.id
 - `lib/pages/main_page.dart` (ใหม่) → เมนูล่าง + ปุ่ม +
 - `lib/widgets/transaction_tile.dart`
 - ทุกไฟล์ใน `lib/pages/` (เปลี่ยนเฉพาะ `build`)
+
+> อัปเดต 2026-11-24: หน้า Goals เปลี่ยนวิธีคิด ตัดปุ่ม "+ Add money" และหน้า `add_money_page.dart` ออก ดู [ADR 0016](0016-goals-use-balance.md)

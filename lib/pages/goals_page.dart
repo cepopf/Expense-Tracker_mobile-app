@@ -2,10 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../main.dart';
-import 'add_money_page.dart';
 import 'goal_form_page.dart';
 
 /// F7 Savings goals — mockup: artboard "5 · Savings Goals"
+///
+/// วิธีคิด (ADR 0016): ผู้ใช้ตั้งแค่ "อยากมีเงินเท่าไหร่"
+/// ความคืบหน้า = ยอดคงเหลือในบัญชี ÷ เป้า (ไม่ต้องกรอกยอดออมเอง)
+/// ใช้เงินเพิ่ม -> ยอดคงเหลือลด -> % ลดเอง, ได้เงินเพิ่ม -> % เพิ่มเอง
 class GoalsPage extends StatefulWidget {
   final Database database;
   const GoalsPage({super.key, required this.database});
@@ -16,6 +19,7 @@ class GoalsPage extends StatefulWidget {
 
 class _GoalsPageState extends State<GoalsPage> {
   List<Map<String, dynamic>> _goals = [];
+  double _balance = 0; // ยอดคงเหลือ = รายรับทั้งหมด - รายจ่ายทั้งหมด (เหมือนหน้า Home)
 
   /// สีกล่องไอคอนของแต่ละเป้า (พื้นอ่อน, ไอคอน/แถบเข้ม) วนใช้ซ้ำ
   final List<Color> _boxColors = [
@@ -40,9 +44,19 @@ class _GoalsPageState extends State<GoalsPage> {
   }
 
   Future<void> _refreshGoals() async {
+    // 1. เป้าทั้งหมด
     final data = await widget.database.query('savings_goals', orderBy: 'id');
+
+    // 2. ยอดคงเหลือ (SQL เดียวกับหน้า Home)
+    final balanceResult = await widget.database.rawQuery('''
+      SELECT SUM(CASE WHEN type = 'income' THEN amount ELSE -amount END) AS balance
+      FROM transactions
+    ''');
+    final balance = toDouble(balanceResult.first['balance']);
+
     setState(() {
       _goals = data;
+      _balance = balance;
     });
   }
 
@@ -70,12 +84,10 @@ class _GoalsPageState extends State<GoalsPage> {
 
   @override
   Widget build(BuildContext context) {
-    // ยอดออมรวม + จำนวนเป้าที่ครบแล้ว
-    double totalSaved = 0;
+    // นับว่ามีกี่เป้าที่ยอดคงเหลือถึงแล้ว
     int done = 0;
     for (final g in _goals) {
-      totalSaved = totalSaved + toDouble(g['saved_amount']);
-      if (toDouble(g['saved_amount']) >= toDouble(g['target_amount'])) {
+      if (_balance >= toDouble(g['target_amount'])) {
         done = done + 1;
       }
     }
@@ -111,7 +123,7 @@ class _GoalsPageState extends State<GoalsPage> {
             ),
             const SizedBox(height: 14),
 
-            // การ์ดเขียว: ออมรวม
+            // การ์ดเขียว: ยอดคงเหลือ (ตัวที่เอาไปเทียบกับทุกเป้า)
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -125,14 +137,14 @@ class _GoalsPageState extends State<GoalsPage> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Total saved',
+                          'Your balance',
                           style: TextStyle(
                             fontWeight: FontWeight.bold,
                             color: Color(0xFF1D5A40),
                           ),
                         ),
                         Text(
-                          formatMoney(totalSaved),
+                          formatMoney(_balance),
                           style: const TextStyle(
                             fontSize: 26,
                             fontWeight: FontWeight.bold,
@@ -143,7 +155,7 @@ class _GoalsPageState extends State<GoalsPage> {
                     ),
                   ),
                   Text(
-                    '${_goals.length} goals · $done done',
+                    '$done of ${_goals.length} reached',
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF1D5A40),
@@ -151,6 +163,11 @@ class _GoalsPageState extends State<GoalsPage> {
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'Goals use your balance: spend less and your goals get closer.',
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
             ),
             const SizedBox(height: 14),
 
@@ -172,15 +189,24 @@ class _GoalsPageState extends State<GoalsPage> {
     );
   }
 
-  /// การ์ดเป้า 1 อัน: ไอคอน + ชื่อ + % + แถบ progress + ปุ่ม
+  /// การ์ดเป้า 1 อัน: ไอคอน + ชื่อ + % + แถบ progress + ข้อความล่างขวา
   Widget _buildGoalCard(Map<String, dynamic> g, int index) {
-    final saved = toDouble(g['saved_amount']);
     final target = toDouble(g['target_amount']);
-    final percent = saved / target * 100;
-    final reached = saved >= target;
+
+    // เงินที่ใช้คิดความคืบหน้า = ยอดคงเหลือ (ถ้าติดลบ ให้นับเป็น 0)
+    double have = _balance;
+    if (have < 0) {
+      have = 0;
+    }
+    // % ไม่ให้เกิน 100 (ยอดคงเหลือเกินเป้าไปเยอะ ก็โชว์แค่ 100%)
+    double percent = have / target * 100;
+    if (percent > 100) {
+      percent = 100;
+    }
+    final reached = have >= target;
 
     // แถบ progress รับ 0.0 - 1.0
-    double progress = saved / target;
+    double progress = have / target;
     if (progress > 1) {
       progress = 1;
     }
@@ -189,7 +215,7 @@ class _GoalsPageState extends State<GoalsPage> {
     final boxColor = _boxColors[index % _boxColors.length];
     final barColor = _barColors[index % _barColors.length];
 
-    // ปุ่มล่างขวา: ครบเป้า = ป้าย "Goal reached!", ยังไม่ครบ = ปุ่ม "+ Add money"
+    // ล่างขวา: ถึงเป้าแล้ว = ป้าย "Goal reached!", ยังไม่ถึง = บอกว่าขาดอีกเท่าไหร่
     Widget bottomRight;
     if (reached) {
       bottomRight = Container(
@@ -208,14 +234,13 @@ class _GoalsPageState extends State<GoalsPage> {
         ),
       );
     } else {
-      bottomRight = TextButton(
-        onPressed: () =>
-            _open(AddMoneyPage(database: widget.database, goal: g)),
-        style: TextButton.styleFrom(
-          backgroundColor: AppColors.pink,
-          foregroundColor: AppColors.pinkText,
+      bottomRight = Text(
+        '${formatMoney(target - have)} to go',
+        style: const TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+          color: AppColors.pinkText,
         ),
-        child: const Text('+ Add money'),
       );
     }
 
@@ -277,7 +302,7 @@ class _GoalsPageState extends State<GoalsPage> {
               children: [
                 Expanded(
                   child: Text(
-                    '${formatMoney(saved)} / ${formatMoney(target)}',
+                    'Goal ${formatMoney(target)}',
                     style: const TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
                 ),

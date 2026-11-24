@@ -182,29 +182,40 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
               ),
             ),
           ),
-          TextField(
-            controller: _amountController,
-            keyboardType: TextInputType.number,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 40,
-              fontWeight: FontWeight.bold,
-              color: AppColors.text,
-            ),
-            decoration: const InputDecoration(
-              hintText: '0.00',
-              prefixText: '฿ ',
-              prefixStyle: TextStyle(
-                fontSize: 28,
-                fontWeight: FontWeight.bold,
-                color: AppColors.pinkText,
+          // ฿ กับช่องตัวเลขวางคู่กันใน Row ตรงกลาง (฿ จะได้อยู่ติดตัวเลขเสมอ)
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                '฿',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.pinkText,
+                ),
               ),
-              // ช่องนี้ไม่เอากรอบ ให้ดูเป็นตัวเลขใหญ่ๆ
-              filled: false,
-              border: InputBorder.none,
-              enabledBorder: InputBorder.none,
-              focusedBorder: InputBorder.none,
-            ),
+              const SizedBox(width: 6),
+              // IntrinsicWidth = ให้ช่องกว้างเท่าตัวเลขที่พิมพ์ ฿ จะได้ติดตัวเลขพอดี
+              IntrinsicWidth(
+                child: TextField(
+                  controller: _amountController,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(
+                    fontSize: 40,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.text,
+                  ),
+                  decoration: const InputDecoration(
+                    hintText: '0.00',
+                    // ช่องนี้ไม่เอากรอบ ให้ดูเป็นตัวเลขใหญ่ๆ
+                    filled: false,
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 20),
 
