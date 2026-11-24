@@ -23,7 +23,7 @@
 | 9 | งบประมาณ | `budget_page.dart` | ✅ |
 | 10 | เป้าออม | `goals_page.dart`, `goal_form_page.dart`, `add_money_page.dart` | ✅ |
 | 11 | UI จริงทุกหน้า (ใช้แค่ widget ในสไลด์) + แจ้งเตือนงบ | ทุกหน้า, `notifications.dart` | ✅ (2026-11-22) |
-| 12 | UI ใหม่ให้ใกล้ mockup (เมนูล่าง, การ์ดมุมมน, progress, grid หมวด) | ทุกหน้า + `main_page.dart` | ✅ เขียนแล้ว (2026-11-22) · ⬜ รอเจ้าของงานกดทดสอบ |
+| 12 | UI ใหม่ให้ใกล้ mockup (เมนูล่าง, การ์ดมุมมน, progress, grid หมวด) | ทุกหน้า + `main_page.dart` | ✅ เขียนแล้ว (2026-11-22) · รันบน emulator `Medium_Phone` แล้ว (2026-11-24): หน้า Home + Add ตรง mockup · ⬜ หน้าอื่นรอกดทดสอบ |
 
 > บทที่ 9–11 มาจาก commit `0400a65` (Pimarla, 2026-11-22) · ตรวจแล้ว: `flutter analyze` ไม่มี error, เทส 4 ข้อผ่าน, `flutter build web` ผ่าน · ทุกคนในกลุ่มควรอ่านโค้ดส่วนนี้ให้เข้าใจก่อน demo (ดูข้อสุดท้ายของ Phase 7)
 
