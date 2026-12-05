@@ -166,7 +166,9 @@
 - [ ] อัดวิดีโอเดโม (ไม่บังคับ แต่อาจารย์แนะนำ) — Cepo ทำเอง
 - [ ] ใส่ลิงก์สไลด์ใน Excel ของอาจารย์ (ต้องกด Share สไลด์ก่อน)
 - [ ] นำเสนอ พฤ. 26 พ.ย. 9:00–11:00 (บังคับ 4 นาที + ถาม 1 นาที) · ส่งงานได้ถึง 5 ธ.ค.
-- [ ] README: วิธีรัน, screenshot, สมาชิก
+- [x] README: วิธีติดตั้ง + วิธีรัน + โครงสร้างโปรเจ็ค
+- [x] `database/schema.sql` (สำเนา SQL จาก `main.dart`) สำหรับส่งเป็น SQL file
+- [ ] README: เพิ่ม screenshot, รายชื่อสมาชิก
 - [ ] ซ้อม demo: เตรียมอธิบาย DB schema, การทำงานของ sqflite, การคำนวณงบ, notification (อ่าน `docs/adr/` ประกอบ)
 - [ ] ทุกคนอ่านโค้ดที่ตัวเองไม่ได้เขียนให้เข้าใจ: `budget_page`, `goals_page`, `goal_form_page`, `category_form_page`, `notifications.dart`, `widgets/transaction_tile.dart`
 - [ ] ทดสอบ UI ใหม่ (ADR 0015) ทุกหน้าบน Chrome และ emulator
